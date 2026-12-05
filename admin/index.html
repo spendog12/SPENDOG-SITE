@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#090909">
+<title>SPENDOG / CONTROL ROOM</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{--bg:#090909;--panel:#121212;--panel2:#191919;--white:#f4f0e8;--muted:#98948c;--red:#ff3b30;--yellow:#ffd43b;--line:rgba(244,240,232,.15);--mono:"DM Mono",monospace;--sans:"Space Grotesk",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:var(--sans);min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1250px;margin:auto;padding:34px 5vw 70px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:40px}.brand{font-size:22px;font-weight:700;letter-spacing:-.08em}.brand span{color:var(--red)}.mono,.eyebrow,.nav button,.muted{font-family:var(--mono);text-transform:uppercase;letter-spacing:.1em;font-size:10px;color:var(--muted)}.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}.nav button,.btn{background:transparent;border:1px solid var(--line);color:var(--white);padding:12px 15px;font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase}.nav button.active,.btn.primary{background:var(--yellow);border-color:var(--yellow);color:#090909}.btn.danger{border-color:rgba(255,59,48,.6);color:#ff817a}.btn:disabled{opacity:.45;cursor:not-allowed}.panel{background:var(--panel);border:1px solid var(--line);padding:clamp(20px,4vw,34px);margin-bottom:18px}.panel h1{font-size:clamp(34px,6vw,58px);letter-spacing:-.08em;line-height:.95;margin:10px 0 28px}.panel h2{font-size:25px;letter-spacing:-.05em;margin:0 0 20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.field{display:flex;flex-direction:column;gap:8px;margin-bottom:17px}.field label{font:10px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.field input,.field textarea,.field select{width:100%;background:#080808;border:1px solid var(--line);color:var(--white);padding:13px;outline:none;border-radius:0}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--yellow)}.field textarea{min-height:220px;resize:vertical;line-height:1.6}.field small{color:var(--muted);font-size:12px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.list{display:grid;gap:9px}.item{border:1px solid var(--line);padding:15px;display:flex;justify-content:space-between;gap:15px;align-items:center}.item strong{display:block;margin-bottom:5px}.item small{font:10px var(--mono);color:var(--muted)}.item-actions{display:flex;gap:7px;flex-wrap:wrap}.item-actions button{padding:8px 10px}.status{padding:6px 8px;border:1px solid var(--line);font:9px var(--mono);color:var(--yellow);text-transform:uppercase}.notice{padding:12px 14px;border:1px solid var(--line);color:var(--muted);font:11px var(--mono);line-height:1.6;margin-bottom:18px}.notice.error{border-color:var(--red);color:#ff817a}.notice.success{border-color:#8ee28c;color:#8ee28c}.hidden{display:none!important}.login{max-width:480px;margin:10vh auto}.login .panel{padding:35px}.empty{padding:20px;border:1px dashed var(--line);color:var(--muted);font:11px var(--mono)}.preview{background:#080808;border:1px solid var(--line);padding:15px;white-space:pre-wrap;line-height:1.6;color:#c9c4ba;max-height:260px;overflow:auto}.footer{margin-top:40px;color:var(--muted);font:10px var(--mono);text-transform:uppercase}
+@media(max-width:700px){.shell{padding:22px 5vw 50px}.top{align-items:flex-start;gap:12px}.grid{grid-template-columns:1fr}.item{align-items:flex-start;flex-direction:column}.item-actions{width:100%}.item-actions button{flex:1}}
+</style>
+</head>
+<body>
+<div id="login-view" class="login">
+ <div class="panel">
+  <div class="eyebrow">SPENDOG / PRIVATE AREA</div>
+  <h1>Control<br>room.</h1>
+  <p class="muted" style="line-height:1.8;text-transform:none;letter-spacing:0">Sign in to manage your website. This area is private; access is enforced by Supabase database policies.</p>
+  <div id="login-notice" class="notice hidden"></div>
+  <form id="login-form">
+   <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
+   <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+   <button class="btn primary" type="submit">SIGN IN ↗</button>
+  </form>
+  <p class="footer"><a href="../">← RETURN TO SPENDOG.CO.UK</a></p>
+ </div>
+</div>
+
+<div id="app-view" class="shell hidden">
+ <header class="top"><div><div class="brand">spendog<span>.</span></div><div class="eyebrow" style="margin-top:7px">CONTROL ROOM / CMS</div></div><button class="btn" id="signout">SIGN OUT</button></header>
+ <div id="global-notice" class="notice hidden"></div>
+ <nav class="nav">
+  <button class="active" data-view="overview">Overview</button>
+  <button data-view="posts">Journal</button>
+  <button data-view="projects">Projects</button>
+ </nav>
+ <section id="overview-view">
+  <div class="panel"><div class="eyebrow">01 / STATUS</div><h1>Good to have<br>you back.</h1><p class="muted" style="text-transform:none;letter-spacing:0;line-height:1.8">Your little corner of the internet, managed from one place. Changes to published content appear on the public site as soon as they are saved.</p></div>
+  <div class="grid"><div class="panel"><div class="eyebrow">JOURNAL</div><h2 id="post-count">—</h2><div class="muted">Published entries</div></div><div class="panel"><div class="eyebrow">PROJECTS</div><h2 id="project-count">—</h2><div class="muted">Visible projects</div></div></div>
+ </section>
+
+ <section id="posts-view" class="hidden">
+  <div class="panel"><div class="eyebrow">02 / JOURNAL</div><h1>Write something.</h1>
+   <form id="post-form">
+    <input type="hidden" id="post-id">
+    <div class="field"><label for="post-title">Title</label><input id="post-title" maxlength="160" required></div>
+    <div class="grid">
+     <div class="field"><label for="post-slug">URL slug</label><input id="post-slug" maxlength="180" required><small>Lowercase words separated by hyphens.</small></div>
+     <div class="field"><label for="post-excerpt">Short excerpt</label><input id="post-excerpt" maxlength="260"></div>
+    </div>
+    <div class="field"><label for="post-content">Content / Markdown</label><textarea id="post-content" placeholder="# A heading&#10;&#10;Write your post here..."></textarea><small>Markdown supported: # headings, **bold**, *italic*, links, lists and code.</small></div>
+    <div class="actions"><button class="btn primary" type="submit" id="post-publish">PUBLISH ENTRY</button><button class="btn" type="button" id="post-draft">SAVE DRAFT</button><button class="btn" type="button" id="post-reset">CLEAR</button></div>
+   </form>
+  </div>
+  <div class="panel"><h2>Existing entries</h2><div id="posts-list" class="list"><div class="empty">LOADING ENTRIES...</div></div></div>
+ </section>
+
+ <section id="projects-view" class="hidden">
+  <div class="panel"><div class="eyebrow">03 / PROJECTS</div><h1>Things in motion.</h1>
+   <form id="project-form">
+    <input type="hidden" id="project-id">
+    <div class="grid">
+     <div class="field"><label for="project-title">Project name</label><input id="project-title" maxlength="120" required></div>
+     <div class="field"><label for="project-category">Category</label><input id="project-category" placeholder="e.g. AUDIO / COMPOSITION"></div>
+    </div>
+    <div class="field"><label for="project-description">Description</label><textarea id="project-description" style="min-height:120px" maxlength="1000"></textarea></div>
+    <div class="grid">
+     <div class="field"><label for="project-status">Status label</label><select id="project-status"><option>Active</option><option>Upcoming</option><option>Paused</option><option>Completed</option><option>Ongoing experiments</option></select></div>
+     <div class="field"><label for="project-url">Project link (optional)</label><input id="project-url" type="url" placeholder="https://..."></div>
+    </div>
+    <div class="field"><label for="project-visible">Visibility</label><select id="project-visible"><option value="true">Visible on website</option><option value="false">Hidden from website</option></select></div>
+    <div class="actions"><button class="btn primary" type="submit">SAVE PROJECT</button><button class="btn" type="button" id="project-reset">CLEAR</button></div>
+   </form>
+  </div>
+  <div class="panel"><h2>All projects</h2><div id="projects-list" class="list"><div class="empty">LOADING PROJECTS...</div></div></div>
+ </section>
+ <div class="footer">SPENDOG CMS / CONTENT SAVES DIRECTLY TO SUPABASE</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/js/supabase-config.js"></script>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const configured = window.SPENDOG_SUPABASE_URL && window.SPENDOG_SUPABASE_KEY &&
+  !window.SPENDOG_SUPABASE_URL.includes("PASTE_YOUR") &&
+  !window.SPENDOG_SUPABASE_KEY.includes("PASTE_YOUR") &&
+  window.supabase && window.supabase.createClient;
+ const loginView=$("login-view"), appView=$("app-view");
+ let db=null;
+
+ function notice(message,type="") {
+  const box=$("global-notice"); box.textContent=message; box.className="notice "+type;
+  box.classList.remove("hidden"); window.scrollTo({top:0,behavior:"smooth"});
+ }
+ function loginNotice(message) {
+  const box=$("login-notice"); box.textContent=message; box.className="notice error";
+  box.classList.remove("hidden");
+ }
+ function slugify(value) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+ }
+ function safeText(value) { return value == null ? "" : String(value); }
+ function showView(name) {
+  ["overview","posts","projects"].forEach(v => $(v+"-view").classList.toggle("hidden",v!==name));
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+  if(name==="posts") loadPosts();
+  if(name==="projects") loadProjects();
+ }
+ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+
+ async function checkSession() {
+  if(!configured) { loginNotice("Add your Supabase Project URL and publishable key to assets/js/supabase-config.js first."); return; }
+  db=window.supabase.createClient(window.SPENDOG_SUPABASE_URL,window.SPENDOG_SUPABASE_KEY);
+  const {data:{session}}=await db.auth.getSession();
+  if(session) showApp();
+ }
+ function showApp() {
+  loginView.classList.add("hidden"); appView.classList.remove("hidden");
+  showView("overview"); refreshCounts();
+ }
+ $("login-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!configured) return loginNotice("Supabase is not configured yet. Edit assets/js/supabase-config.js.");
+  const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
+  if(error) return loginNotice(error.message);
+  $("login-notice").classList.add("hidden"); showApp();
+ });
+ $("signout").addEventListener("click",async()=>{await db.auth.signOut();appView.classList.add("hidden");loginView.classList.remove("hidden");});
+ $("post-title").addEventListener("input",()=>{if(!$("post-id").value)$("post-slug").value=slugify($("post-title").value);});
+ $("post-reset").addEventListener("click",resetPost);
+ $("project-reset").addEventListener("click",resetProject);
+
+ function resetPost(){ $("post-form").reset(); $("post-id").value=""; $("post-publish").textContent="PUBLISH ENTRY"; }
+ function resetProject(){ $("project-form").reset(); $("project-id").value=""; }
+ async function loadPosts(){
+  const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false});
+  if(error){$("posts-list").innerHTML='<div class="empty">COULD NOT LOAD POSTS: '+safeText(error.message)+'</div>';return;}
+  $("posts-list").replaceChildren();
+  if(!data.length)$("posts-list").innerHTML='<div class="empty">NO ENTRIES YET. WRITE THE FIRST ONE ABOVE.</div>';
+  data.forEach(p=>{
+   const row=document.createElement("div");row.className="item";
+   const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");
+   title.textContent=p.title;meta.textContent=(p.published?"PUBLISHED":"DRAFT")+" / "+p.slug;
+   info.append(title,meta);
+   const actions=document.createElement("div");actions.className="item-actions";
+   const edit=document.createElement("button");edit.className="btn";edit.textContent="EDIT";edit.onclick=()=>editPost(p);
+   const toggle=document.createElement("button");toggle.className="btn";toggle.textContent=p.published?"UNPUBLISH":"PUBLISH";toggle.onclick=()=>setPostPublished(p,!p.published);
+   const del=document.createElement("button");del.className="btn danger";del.textContent="DELETE";del.onclick=()=>deletePost(p);
+   actions.append(edit,toggle,del);row.append(info,actions);$("posts-list").append(row);
+  });
+  $("post-count").textContent=data.filter(p=>p.published).length;
+ }
+ function editPost(p){$("post-id").value=p.id;$("post-title").value=p.title;$("post-slug").value=p.slug;$("post-excerpt").value=p.excerpt||"";$("post-content").value=p.content||"";$("post-publish").textContent=p.published?"UPDATE & KEEP PUBLISHED":"PUBLISH ENTRY";window.scrollTo({top:0,behavior:"smooth"});}
+ async function savePost(published){
+  const id=$("post-id").value;
+  const record={title:$("post-title").value.trim(),slug:slugify($("post-slug").value),excerpt:$("post-excerpt").value.trim(),content:$("post-content").value,published,updated_at:new Date().toISOString()};
+  if(!record.title||!record.slug){notice("A title and URL slug are required.","error");return;}
+  const result=id?await db.from("posts").update(record).eq("id",id):await db.from("posts").insert(record);
+  if(result.error){notice(result.error.message,"error");return;}
+  notice(published?"Entry published.":"Draft saved.","success");resetPost();loadPosts();refreshCounts();
+ }
+ $("post-form").addEventListener("submit",e=>{e.preventDefault();savePost(true);});
+ $("post-draft").addEventListener("click",()=>savePost(false));
+ async function setPostPublished(p,published){const {error}=await db.from("posts").update({published,updated_at:new Date().toISOString()}).eq("id",p.id);if(error)notice(error.message,"error");else{notice(published?"Entry published.":"Entry unpublished.","success");loadPosts();refreshCounts();}}
+ async function deletePost(p){if(!confirm('Delete "'+p.title+'"? This cannot be undone.'))return;const {error}=await db.from("posts").delete().eq("id",p.id);if(error)notice(error.message,"error");else{notice("Entry deleted.","success");loadPosts();refreshCounts();}}
+ async function loadProjects(){
+  const {data,error}=await db.from("projects").select("*").order("created_at",{ascending:false});
+  if(error){$("projects-list").innerHTML='<div class="empty">COULD NOT LOAD PROJECTS: '+safeText(error.message)+'</div>';return;}
+  $("projects-list").replaceChildren();
+  if(!data.length)$("projects-list").innerHTML='<div class="empty">NO PROJECTS YET. ADD ONE ABOVE.</div>';
+  data.forEach(p=>{
+   const row=document.createElement("div");row.className="item";
+   const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");
+   title.textContent=p.title;meta.textContent=(p.visible?"VISIBLE":"HIDDEN")+" / "+(p.status||"");info.append(title,meta);
+   const actions=document.createElement("div");actions.className="item-actions";
+   const edit=document.createElement("button");edit.className="btn";edit.textContent="EDIT";edit.onclick=()=>editProject(p);
+   const toggle=document.createElement("button");toggle.className="btn";toggle.textContent=p.visible?"HIDE":"SHOW";toggle.onclick=()=>setProjectVisible(p,!p.visible);
+   const del=document.createElement("button");del.className="btn danger";del.textContent="DELETE";del.onclick=()=>deleteProject(p);
+   actions.append(edit,toggle,del);row.append(info,actions);$("projects-list").append(row);
+  });
+  $("project-count").textContent=data.filter(p=>p.visible).length;
+ }
+ function editProject(p){$("project-id").value=p.id;$("project-title").value=p.title;$("project-category").value=p.category||"";$("project-description").value=p.description||"";$("project-status").value=p.status||"Active";$("project-url").value=p.url||"";$("project-visible").value=String(!!p.visible);window.scrollTo({top:0,behavior:"smooth"});}
+ $("project-form").addEventListener("submit",async e=>{
+  e.preventDefault();const id=$("project-id").value;
+  const record={title:$("project-title").value.trim(),category:$("project-category").value.trim(),description:$("project-description").value.trim(),status:$("project-status").value,url:$("project-url").value.trim()||null,visible:$("project-visible").value==="true"};
+  const result=id?await db.from("projects").update(record).eq("id",id):await db.from("projects").insert(record);
+  if(result.error){notice(result.error.message,"error");return;}
+  notice("Project saved.","success");resetProject();loadProjects();refreshCounts();
+ });
+ async function setProjectVisible(p,visible){const {error}=await db.from("projects").update({visible}).eq("id",p.id);if(error)notice(error.message,"error");else{notice(visible?"Project is visible.":"Project hidden.","success");loadProjects();refreshCounts();}}
+ async function deleteProject(p){if(!confirm('Delete "'+p.title+'"? This cannot be undone.'))return;const {error}=await db.from("projects").delete().eq("id",p.id);if(error)notice(error.message,"error");else{notice("Project deleted.","success");loadProjects();refreshCounts();}}
+ async function refreshCounts(){if(!db)return;const [posts,projects]=await Promise.all([db.from("posts").select("id,published"),db.from("projects").select("id,visible")]);if(!posts.error)$("post-count").textContent=posts.data.filter(x=>x.published).length;if(!projects.error)$("project-count").textContent=projects.data.filter(x=>x.visible).length;}
+ checkSession();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+/*
+ * SPENDOG CMS CONFIGURATION
+ * Paste your Supabase Project URL and publishable key below.
+ * Safe for browser use ONLY when Row Level Security is configured correctly.
+ * NEVER put a Supabase secret/service_role key in this file.
+ */
+window.SPENDOG_SUPABASE_URL = "https://kecdsljcoevckinkaicy.supabase.co";
+window.SPENDOG_SUPABASE_KEY = "sb_publishable_Hfvtz42xf4bWj3kYPbS9iQ_jVMObjfG";
