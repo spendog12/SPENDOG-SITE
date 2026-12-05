@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909">
+<meta name="robots" content="noindex,nofollow">
+<title>SPENDOG / MEDIA UPLOAD</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{--bg:#090909;--panel:#121212;--white:#f4f0e8;--muted:#98948c;--red:#ff3b30;--yellow:#ffd43b;--line:rgba(244,240,232,.15);--mono:"DM Mono",monospace;--sans:"Space Grotesk",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:var(--sans);min-height:100vh;padding:32px 5vw}button,input{font:inherit}.shell{max-width:760px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);padding:clamp(22px,5vw,44px);margin:24px 0}.eyebrow{font:10px var(--mono);letter-spacing:.16em;color:var(--yellow);text-transform:uppercase}.brand{font-weight:700;font-size:24px;letter-spacing:-.08em}.brand span{color:var(--red)}h1{font-size:clamp(40px,8vw,72px);line-height:.95;letter-spacing:-.08em;margin:20px 0}p{color:var(--muted);line-height:1.7}.field{margin:24px 0}.field label{display:block;font:10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}.field input{width:100%;background:#090909;border:1px solid var(--line);color:var(--white);padding:13px}.btn{display:inline-block;background:transparent;border:1px solid var(--line);color:var(--white);padding:12px 16px;text-decoration:none;font:10px var(--mono);cursor:pointer}.primary{background:var(--yellow);color:#090909;border-color:var(--yellow)}.btn:disabled{opacity:.5;cursor:wait}.notice{padding:12px;border:1px solid var(--line);margin:14px 0;white-space:pre-wrap}.error{border-color:var(--red);color:#ffaaa5}.success{border-color:#8ee28c;color:#8ee28c}.hidden{display:none!important}.small{font:10px var(--mono);color:var(--muted)}.result{display:grid;gap:12px;margin-top:22px}.result input{width:100%;background:#090909;border:1px solid var(--line);color:var(--white);padding:12px;font:12px var(--mono)}.row{display:flex;gap:10px;flex-wrap:wrap}.uploads{display:grid;gap:10px}.upload-item{padding:14px;border:1px solid var(--line);overflow-wrap:anywhere}.upload-item strong{display:block;margin-bottom:8px}.upload-item code{font:11px var(--mono);color:var(--yellow)}a{color:var(--yellow)}
+</style>
+</head>
+<body>
+<main class="shell">
+<header><div class="brand">spendog<span>.</span></div><div class="eyebrow" style="margin-top:7px">CONTROL ROOM / MEDIA LIBRARY</div></header>
+<section id="login-view" class="panel">
+  <div class="eyebrow">PRIVATE AREA</div><h1>Sign in.</h1><p>Use your existing admin account. Visitors do not need accounts.</p>
+  <div id="login-notice" class="notice error hidden" role="alert"></div>
+  <form id="login-form"><div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn primary" type="submit">SIGN IN ↗</button></form>
+</section>
+<section id="app-view" class="hidden">
+  <div class="panel"><div class="eyebrow">UPLOAD A FILE</div><h1>Drop it in.</h1><p>Choose an image, audio, or video file. We’ll upload it to your website and make a ready-to-copy link.</p>
+    <form id="upload-form"><div class="field"><label for="media-file">Image, audio, or video</label><input id="media-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp,audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/x-wav,video/mp4,video/webm,video/ogg,video/quicktime" required><p class="small">Images and audio: up to 15 MB. Video: up to 25 MB.</p></div><button class="btn primary" id="upload-button" type="submit">UPLOAD TO WEBSITE ↗</button></form>
+    <div id="upload-notice" class="notice hidden" role="status"></div>
+    <div id="result" class="result hidden"></div>
+  </div>
+  <div class="panel"><div class="eyebrow">RECENTLY UPLOADED HERE</div><h2 style="font-size:24px">Your links</h2><div class="uploads" id="uploads"><p class="small">Uploaded files will appear here on this device.</p></div></div>
+</section>
+<footer class="row"><a class="btn" href="./">← BACK TO ADMIN</a><button class="btn hidden" id="signout" type="button">SIGN OUT</button></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/js/supabase-config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const configured = window.supabase && window.supabase.createClient && window.SPENDOG_SUPABASE_URL && window.SPENDOG_SUPABASE_KEY;
+  const login = $("login-view"), app = $("app-view");
+  let db;
+  const showNotice = (message, type) => { const box = $("upload-notice"); box.textContent = message; box.className = "notice " + type; };
+  const loadRecent = () => {
+    let rows = [];
+    try { rows = JSON.parse(localStorage.getItem("spendogMediaUploads") || "[]"); } catch (_) {}
+    const list = $("uploads"); list.replaceChildren();
+    if (!rows.length) { const empty = document.createElement("p"); empty.className = "small"; empty.textContent = "Uploaded files will appear here on this device."; list.append(empty); return; }
+    rows.forEach(item => {
+      const row = document.createElement("div"); row.className = "upload-item";
+      const title = document.createElement("strong"); title.textContent = item.name;
+      const code = document.createElement("code"); code.textContent = item.markdown;
+      const copy = document.createElement("button"); copy.className = "btn"; copy.type = "button"; copy.textContent = "COPY MARKDOWN";
+      copy.addEventListener("click", async () => { await navigator.clipboard.writeText(item.markdown); copy.textContent = "COPIED"; setTimeout(() => copy.textContent = "COPY MARKDOWN", 1400); });
+      const link = document.createElement("a"); link.href = item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Open file ↗";
+      row.append(title, code, document.createElement("br"), copy, document.createTextNode(" "), link); list.append(row);
+    });
+  };
+  const showApp = () => { login.classList.add("hidden"); app.classList.remove("hidden"); $("signout").classList.remove("hidden"); loadRecent(); };
+  async function checkSession() {
+    if (!configured) { const n = $("login-notice"); n.textContent = "Supabase is not configured."; n.classList.remove("hidden"); return; }
+    db = window.supabase.createClient(window.SPENDOG_SUPABASE_URL, window.SPENDOG_SUPABASE_KEY);
+    const { data: { session } } = await db.auth.getSession();
+    if (session) showApp();
+  }
+  $("login-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!configured) return;
+    const { error } = await db.auth.signInWithPassword({ email: $("email").value, password: $("password").value });
+    if (error) { const n = $("login-notice"); n.textContent = error.message; n.classList.remove("hidden"); return; }
+    showApp();
+  });
+  $("signout").addEventListener("click", async () => { await db.auth.signOut(); app.classList.add("hidden"); login.classList.remove("hidden"); $("signout").classList.add("hidden"); });
+  $("upload-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const file = $("media-file").files[0];
+    if (!file) return;
+    const button = $("upload-button"); button.disabled = true; button.textContent = "UPLOADING…";
+    $("result").classList.add("hidden"); showNotice("Uploading file to GitHub…", "");
+    try {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) throw new Error("Your session expired. Sign in again.");
+      const form = new FormData(); form.append("file", file);
+      const response = await fetch(window.SPENDOG_SUPABASE_URL + "/functions/v1/github-media", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + session.access_token, "apikey": window.SPENDOG_SUPABASE_KEY },
+        body: form
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Upload failed.");
+      const url = new URL(result.url, window.location.origin).href;
+      const kind = file.type.startsWith("image/") ? "image" : file.type.startsWith("audio/") ? "audio" : "video";
+      const markdown = kind === "image" ? "![" + file.name.replace(/[\[\]]/g, "") + "](" + url + ")" : "![" + kind + "](" + url + ")";
+      const resultBox = $("result"); resultBox.replaceChildren(); resultBox.classList.remove("hidden");
+      const label = document.createElement("p"); label.textContent = "Uploaded! Copy this into your journal post or project description:";
+      const snippet = document.createElement("input"); snippet.readOnly = true; snippet.value = markdown;
+      const row = document.createElement("div"); row.className = "row";
+      const copy = document.createElement("button"); copy.className = "btn primary"; copy.type = "button"; copy.textContent = "COPY EMBED";
+      copy.addEventListener("click", async () => { await navigator.clipboard.writeText(markdown); copy.textContent = "COPIED!"; });
+      const open = document.createElement("a"); open.className = "btn"; open.href = url; open.target = "_blank"; open.rel = "noopener noreferrer"; open.textContent = "OPEN FILE ↗";
+      row.append(copy, open); resultBox.append(label, snippet, row);
+      showNotice("File uploaded. GitHub Pages may take a minute to publish it.", "success");
+      let rows = []; try { rows = JSON.parse(localStorage.getItem("spendogMediaUploads") || "[]"); } catch (_) {}
+      rows.unshift({ name: file.name, url, markdown }); localStorage.setItem("spendogMediaUploads", JSON.stringify(rows.slice(0, 20))); loadRecent();
+      $("upload-form").reset();
+    } catch (error) { showNotice(error.message || "Upload failed.", "error"); }
+    finally { button.disabled = false; button.textContent = "UPLOAD TO WEBSITE ↗"; }
+  });
+  checkSession();
+})();
+</script>
+</body>
+</html>
