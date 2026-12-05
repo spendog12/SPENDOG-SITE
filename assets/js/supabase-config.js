@@ -7,9 +7,14 @@
 window.SPENDOG_SUPABASE_URL = "https://kecdsljcoevckinkaicy.supabase.co";
 window.SPENDOG_SUPABASE_KEY = "sb_publishable_Hfvtz42xf4bWj3kYPbS9iQ_jVMObjfG";
 
-// All site pages load this shared config, so GoatCounter is enabled everywhere.
+// Keep the custom cursor visible above the project/journal detail overlay.
+const cursorLayerFix = document.createElement("style");
+cursorLayerFix.textContent = ".cursor,.cursor-ring{z-index:1000!important;mix-blend-mode:normal!important}";
+document.head.appendChild(cursorLayerFix);
+
+// GoatCounter analytics.
 const goatCounter = document.createElement("script");
 goatCounter.dataset.goatcounter = "https://spendog.goatcounter.com/count";
 goatCounter.async = true;
-goatCounter.src = "//gc.zgo.at/count.js";
+goatCounter.src = "https://gc.zgo.at/count.js";
 document.head.appendChild(goatCounter);
