@@ -18,29 +18,30 @@ goatCounter.dataset.goatcounter = "https://spendog.goatcounter.com/count";
 goatCounter.async = true;
 goatCounter.src = "https://gc.zgo.at/count.js";
 goatCounter.onload = () => {
-  // Show the total counter only on the public homepage, never in admin/editors.
   const isHomePage = window.location.pathname === "/" || window.location.pathname === "/index.html";
   const footer = document.querySelector("body > footer");
   if (!isHomePage || !footer || !window.goatcounter?.visit_count) return;
-
   const counter = document.createElement("div");
   counter.id = "visitor-count";
   counter.setAttribute("aria-live", "polite");
   counter.style.cssText = "font:10px 'DM Mono',monospace;color:#98948c;text-transform:uppercase;letter-spacing:.08em";
   counter.textContent = "SITE VIEWS: …";
   footer.append(counter);
-
   try {
-    window.goatcounter.visit_count({
-      append: "#visitor-count",
-      path: "TOTAL",
-      hit_must_be_recorded: false,
-      no_branding: true,
-      style: "color:#98948c;font:10px 'DM Mono',monospace"
-    });
+    window.goatcounter.visit_count({append:"#visitor-count",path:"TOTAL",hit_must_be_recorded:false,no_branding:true,style:"color:#98948c;font:10px 'DM Mono',monospace"});
   } catch (error) {
     console.warn("Could not load GoatCounter visitor count:", error);
     counter.textContent = "SITE VIEWS UNAVAILABLE";
   }
 };
 document.head.appendChild(goatCounter);
+
+// The Tamsen letter is intentionally not linked from the public homepage.
+if (/\/tamsen\/?$/.test(window.location.pathname)) {
+  window.addEventListener("load", () => {
+    const commentsScript = document.createElement("script");
+    commentsScript.src = "/assets/js/tamsen-comments.js";
+    commentsScript.defer = true;
+    document.body.append(commentsScript);
+  }, { once: true });
+}

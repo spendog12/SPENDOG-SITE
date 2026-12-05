@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#090909">
+<title>SPENDOG / TAMsen COMMENTS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{--bg:#090909;--panel:#121212;--white:#f4f0e8;--muted:#98948c;--red:#ff3b30;--yellow:#ffd43b;--line:rgba(244,240,232,.15);--mono:"DM Mono",monospace;--sans:"Space Grotesk",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:var(--sans);min-height:100vh;padding:28px 5vw}button,input{font:inherit}main{max-width:900px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);padding:clamp(20px,4vw,36px);margin:20px 0}.eyebrow{font:10px var(--mono);letter-spacing:.15em;color:var(--yellow);text-transform:uppercase}.brand{font-weight:700;font-size:23px;letter-spacing:-.08em}.brand span{color:var(--red)}h1{font-size:clamp(36px,7vw,64px);letter-spacing:-.07em;margin:18px 0}.muted{color:var(--muted);line-height:1.7}.hidden{display:none!important}.field{margin:16px 0}.field label{display:block;font:10px var(--mono);color:var(--muted);margin-bottom:8px}.field input{width:100%;padding:12px;background:#090909;border:1px solid var(--line);color:var(--white)}.btn{padding:11px 15px;border:1px solid var(--line);background:transparent;color:var(--white);font:10px var(--mono);cursor:pointer}.primary{background:var(--yellow);color:#090909}.danger{color:#ffaaa5;border-color:#ff3b30}.notice{padding:12px;border:1px solid var(--line);margin:12px 0;white-space:pre-wrap}.comment{border:1px solid var(--line);padding:16px;margin:12px 0;background:#171717}.reply{margin-left:24px;border-left:2px solid #b34b5b;padding-left:14px}.meta{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.meta strong{color:#ffd7da}.meta time{font:10px var(--mono);color:var(--muted)}.message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.actions{display:flex;gap:8px;align-items:center}.empty{color:var(--muted);font:12px var(--mono)}a{color:var(--yellow)}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">spendog<span>.</span></div><div class="eyebrow">CONTROL ROOM / TAMsen COMMENTS</div></header>
+<section id="login" class="panel"><div class="eyebrow">ADMIN SIGN IN</div><h1>Comment moderation.</h1><p class="muted">Sign in with the existing admin account to remove comments or replies. Replies themselves are public on the Tamsen page.</p><div id="login-notice" class="notice hidden" role="alert"></div><form id="login-form"><div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn primary" type="submit">SIGN IN ↗</button></form></section>
+<section id="moderation" class="panel hidden"><div class="actions"><div><div class="eyebrow">TAMSEN / PUBLIC LETTER</div><h1>Comments.</h1></div><button id="signout" class="btn">SIGN OUT</button></div><div id="moderation-notice" class="notice hidden" role="status"></div><div id="comments"><p class="empty">LOADING COMMENTS...</p></div></section>
+<p><a href="../">← Website</a> · <a href="../tamsen/">Open Tamsen letter ↗</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/js/supabase-config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let db;
+  const configured = () => window.supabase?.createClient && window.SPENDOG_SUPABASE_URL && window.SPENDOG_SUPABASE_KEY;
+  function showApp(){ $("login").classList.add("hidden"); $("moderation").classList.remove("hidden"); loadComments(); }
+  function notice(message){const box=$("moderation-notice");box.textContent=message;box.classList.remove("hidden");}
+  async function loadComments(){
+    const root=$("comments");root.replaceChildren();
+    const {data,error}=await db.from("tamsen_comments").select("id,parent_id,name,message,created_at").order("created_at",{ascending:true}).limit(1000);
+    if(error){const p=document.createElement("p");p.className="empty";p.textContent="Could not load comments. Run the Tamsen comments SQL setup and check the admin UUID.";root.append(p);return;}
+    const rows=data||[], roots=rows.filter(c=>!c.parent_id);
+    if(!roots.length){const p=document.createElement("p");p.className="empty";p.textContent="NO COMMENTS YET.";root.append(p);return;}
+    roots.forEach(comment=>{
+      const card=makeCard(comment,false);root.append(card);
+      rows.filter(r=>r.parent_id===comment.id).forEach(reply=>root.append(makeCard(reply,true)));
+    });
+  }
+  function makeCard(comment,isReply){
+    const card=document.createElement("article");card.className="comment"+(isReply?" reply":"");
+    const meta=document.createElement("div");meta.className="meta";
+    const name=document.createElement("strong");name.textContent=comment.name;
+    const date=document.createElement("time");date.textContent=new Date(comment.created_at).toLocaleString();
+    const message=document.createElement("p");message.className="message";message.textContent=comment.message;
+    const actions=document.createElement("div");actions.className="actions";
+    const remove=document.createElement("button");remove.className="btn danger";remove.textContent=isReply?"DELETE REPLY":"DELETE COMMENT";
+    remove.addEventListener("click",async()=>{
+      if(!confirm(isReply?"Delete this reply?":"Delete this comment and its replies?"))return;
+      const {error}=await db.from("tamsen_comments").delete().eq("id",comment.id);
+      if(error){notice("Delete denied. Only the configured admin account can delete comments.");return;}
+      notice("Deleted.");loadComments();
+    });
+    meta.append(name,date);actions.append(remove);card.append(meta,message,actions);return card;
+  }
+  async function start(){
+    if(!configured()){const n=$("login-notice");n.textContent="Supabase is not configured.";n.classList.remove("hidden");return;}
+    db=window.supabase.createClient(window.SPENDOG_SUPABASE_URL,window.SPENDOG_SUPABASE_KEY);
+    const {data:{session}}=await db.auth.getSession();if(session)showApp();
+  }
+  $("login-form").addEventListener("submit",async event=>{
+    event.preventDefault();if(!db)return;
+    const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
+    if(error){const n=$("login-notice");n.textContent=error.message;n.classList.remove("hidden");return;}showApp();
+  });
+  $("signout").addEventListener("click",async()=>{await db.auth.signOut();$("moderation").classList.add("hidden");$("login").classList.remove("hidden");});
+  start();
+})();
+</script>
+</body>
+</html>
