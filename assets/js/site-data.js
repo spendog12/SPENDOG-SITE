@@ -8,16 +8,16 @@
   const articleDate = document.getElementById("article-date");
   const articleContent = document.getElementById("article-content");
 
-  const configured = url && key &&
-    !url.includes("PASTE_YOUR") && !key.includes("PASTE_YOUR") &&
-    window.supabase && window.supabase.createClient;
+  const configured = url && key && !url.includes("PASTE_YOUR") &&
+    !key.includes("PASTE_YOUR") && window.supabase && window.supabase.createClient;
 
   if (!configured) {
     if (blogGrid) blogGrid.innerHTML = '<div class="empty-content">JOURNAL COMING SOON — CMS CONNECTION NOT CONFIGURED.</div>';
-    return; // The original project cards remain visible as a fallback.
+    return;
   }
 
   const client = window.supabase.createClient(url, key);
+  let activeTarget = null;
 
   function node(tag, className, text) {
     const el = document.createElement(tag);
@@ -33,16 +33,67 @@
     }).toUpperCase();
   }
 
+  function validMediaUrl(value) {
+    try {
+      const parsed = new URL(value, window.location.href);
+      return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : null;
+    } catch (_) { return null; }
+  }
+
+  function escapeHtml(value) {
+    return String(value || "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[char]));
+  }
+
+  function markdownHtml(source) {
+    const text = source || "";
+    if (!window.marked || !window.marked.parse) return "<p>" + escapeHtml(text).replace(/\n/g, "<br>") + "</p>";
+
+    const renderer = new window.marked.Renderer();
+    renderer.image = function () {
+      const args = Array.from(arguments);
+      const token = args[0] && typeof args[0] === "object"
+        ? args[0]
+        : { href: args[0], title: args[1], text: args[2] };
+      const src = validMediaUrl(token.href || token.hrefAndTitle || "");
+      if (!src) return "";
+      const kind = String(token.text || "").trim().toLowerCase();
+      const title = token.title ? ' title="' + escapeHtml(token.title) + '"' : "";
+      if (kind === "audio") return '<audio controls preload="metadata" src="' + escapeHtml(src) + '"' + title + '>Your browser does not support audio.</audio>';
+      if (kind === "video") return '<video controls preload="metadata" playsinline src="' + escapeHtml(src) + '"' + title + '>Your browser does not support video.</video>';
+      return '<img loading="lazy" src="' + escapeHtml(src) + '" alt="' + escapeHtml(token.text || "") + '"' + title + '>';
+    };
+
+    const html = window.marked.parse(text, { renderer, breaks: true });
+    return window.DOMPurify
+      ? window.DOMPurify.sanitize(html, { ADD_TAGS: ["audio", "video"], ADD_ATTR: ["controls", "preload", "playsinline", "src", "title", "loading"] })
+      : escapeHtml(text).replace(/\n/g, "<br>");
+  }
+
+  function renderMedia(container, description, imageUrl) {
+    if (imageUrl && validMediaUrl(imageUrl)) {
+      const image = node("img", "project-media-image");
+      image.src = validMediaUrl(imageUrl);
+      image.alt = "";
+      image.loading = "lazy";
+      container.append(image);
+    }
+    const body = node("div", "project-description");
+    body.innerHTML = markdownHtml(description || "");
+    container.append(body);
+  }
+
   async function loadProjects() {
     if (!projectGrid) return;
     const { data, error } = await client.from("projects")
-      .select("id,title,description,category,status,url,visible,created_at")
+      .select("id,title,description,category,status,url,image_url,visible,created_at")
       .eq("visible", true)
       .order("created_at", { ascending: false });
 
     if (error) {
       console.error("Could not load projects:", error.message);
-      return; // Keep original cards visible if the database is not ready.
+      return;
     }
 
     projectGrid.replaceChildren();
@@ -60,24 +111,16 @@
       const middle = document.createElement("div");
       middle.append(node("div", "project-symbol", symbols[index % symbols.length]));
       middle.append(node("h3", "", project.title));
-      middle.append(node("p", "", project.description || ""));
+      renderMedia(middle, project.description, project.image_url);
       const foot = node("div", "project-foot");
       foot.append(node("span", "tag", (project.status || "ONGOING").toUpperCase()));
-      if (project.url) {
-        const link = node("a", "arrow", "↗");
-        link.href = project.url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.setAttribute("aria-label", "Open " + project.title);
-        foot.append(link);
-      } else {
-        foot.append(node("span", "arrow", "✳"));
-      }
+      const view = node("button", "arrow project-open", "VIEW PROJECT ↗");
+      view.type = "button";
+      view.addEventListener("click", () => openProject(project));
+      foot.append(view);
       card.append(top, middle, foot);
       projectGrid.append(card);
-      if (window.IntersectionObserver) {
-        requestAnimationFrame(() => card.classList.add("visible"));
-      } else card.classList.add("visible");
+      requestAnimationFrame(() => card.classList.add("visible"));
     });
   }
 
@@ -113,22 +156,130 @@
     });
   }
 
-  function openPost(post) {
+  function ensureCommentStyles() {
+    if (document.getElementById("guest-comment-styles")) return;
+    const style = document.createElement("style");
+    style.id = "guest-comment-styles";
+    style.textContent = `
+      .article-content img,.article-content video,.article-content audio,.project-description img,.project-description video,.project-description audio{display:block;max-width:100%;height:auto;margin:1.5rem 0;border-radius:4px}
+      .article-content audio,.project-description audio{width:100%}.project-description{color:var(--muted);font-size:14px;line-height:1.65;overflow-wrap:anywhere}.project-description p{margin:0 0 1em}.project-description img{max-height:360px;object-fit:cover}.project-media-image{display:block;width:100%;max-height:320px;object-fit:cover;margin:14px 0;border:1px solid var(--line)}
+      .project-open{background:none;border:0;color:var(--yellow);font:10px var(--mono);cursor:pointer}.comments{border-top:1px solid var(--line);margin-top:42px;padding-top:26px}.comments h3{font-size:24px;margin:0 0 18px}.comment-list{display:grid;gap:12px;margin:20px 0}.comment{border:1px solid var(--line);padding:14px}.comment strong{font:11px var(--mono);color:var(--yellow)}.comment time{font:10px var(--mono);color:var(--muted);margin-left:10px}.comment p{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0;color:#d6d1c8;line-height:1.6}.comment-form{display:grid;gap:12px}.comment-form label{font:10px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.comment-form input,.comment-form textarea{display:block;width:100%;margin-top:7px;background:#090909;border:1px solid var(--line);color:var(--white);padding:12px}.comment-form textarea{min-height:110px;resize:vertical}.comment-form button{justify-self:start;background:var(--yellow);border:0;color:#090909;padding:12px 16px;font:10px var(--mono);cursor:pointer}.comment-status{font:11px var(--mono);color:var(--muted);min-height:1em}.comment-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}`;
+    document.head.append(style);
+  }
+
+  function openContent(title, dateLabel, content, targetType, targetId) {
     if (!modal) return;
-    articleTitle.textContent = post.title || "";
-    articleDate.textContent = "JOURNAL / " + formatDate(post.created_at);
-    const markdown = window.marked && window.marked.parse
-      ? window.marked.parse(post.content || "")
-      : "<p>" + (post.content || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + "</p>";
-    if (window.DOMPurify) articleContent.innerHTML = window.DOMPurify.sanitize(markdown);
-    else articleContent.textContent = post.content || "";
+    ensureCommentStyles();
+    activeTarget = { type: targetType, id: targetId };
+    articleTitle.textContent = title || "";
+    articleDate.textContent = dateLabel;
+    articleContent.innerHTML = markdownHtml(content || "");
+    renderComments();
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
   }
 
+  function openPost(post) {
+    openContent(post.title, "JOURNAL / " + formatDate(post.created_at), post.content, "post", post.id);
+  }
+
+  function openProject(project) {
+    openContent(project.title, "PROJECT / " + (project.category || "INDEPENDENT PROJECT").toUpperCase(), project.description, "project", project.id);
+    if (project.image_url && validMediaUrl(project.image_url)) {
+      const image = node("img", "project-media-image");
+      image.src = validMediaUrl(project.image_url);
+      image.alt = project.title + " image";
+      articleContent.prepend(image);
+    }
+    if (project.url) {
+      const link = node("a", "", "OPEN PROJECT LINK ↗");
+      link.href = project.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.style.cssText = "display:inline-block;margin-top:18px;color:var(--yellow);text-decoration:underline";
+      articleContent.append(link);
+    }
+  }
+
+  async function renderComments() {
+    let panel = document.getElementById("guest-comments");
+    if (!panel) {
+      panel = node("section", "comments");
+      panel.id = "guest-comments";
+      articleContent.parentNode.append(panel);
+    }
+    panel.replaceChildren();
+    panel.append(node("h3", "", "Comments"));
+    const list = node("div", "comment-list");
+    list.append(node("p", "comment-status", "Loading comments…"));
+    panel.append(list);
+
+    const { data, error } = await client.from("comments").select("id,name,content,created_at")
+      .eq("target_type", activeTarget.type).eq("target_id", activeTarget.id)
+      .order("created_at", { ascending: true }).limit(100);
+    if (!panel.isConnected) return;
+    list.replaceChildren();
+    if (error) {
+      list.append(node("p", "comment-status", "Comments are not set up yet. The site owner needs to run the comments SQL setup."));
+    } else if (!data || !data.length) {
+      list.append(node("p", "comment-status", "No comments yet — be the first."));
+    } else {
+      data.forEach(comment => {
+        const item = node("article", "comment");
+        item.append(node("strong", "", comment.name));
+        const time = node("time", "", formatDate(comment.created_at));
+        item.append(time, node("p", "", comment.content));
+        list.append(item);
+      });
+    }
+
+    const form = document.createElement("form");
+    form.className = "comment-form";
+    const nameLabel = node("label", "", "Add comment as (name)");
+    const name = document.createElement("input");
+    name.name = "name"; name.maxLength = 60; name.required = true; name.autocomplete = "name";
+    name.placeholder = "Your name";
+    nameLabel.append(name);
+    const messageLabel = node("label", "", "Comment");
+    const message = document.createElement("textarea");
+    message.name = "content"; message.maxLength = 2000; message.required = true;
+    message.placeholder = "Write a comment…";
+    messageLabel.append(message);
+    const trapLabel = node("label", "comment-honeypot", "Leave this field empty");
+    const trap = document.createElement("input"); trap.name = "website"; trap.tabIndex = -1; trap.autocomplete = "off";
+    trapLabel.append(trap);
+    const status = node("p", "comment-status", "");
+    const submit = node("button", "", "POST COMMENT ↗"); submit.type = "submit";
+    form.append(nameLabel, messageLabel, trapLabel, submit, status);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (trap.value) return;
+      submit.disabled = true;
+      status.textContent = "Posting…";
+      const target = activeTarget;
+      const { error: insertError } = await client.from("comments").insert({
+        target_type: target.type,
+        target_id: target.id,
+        name: name.value.trim(),
+        content: message.value.trim()
+      });
+      if (insertError) {
+        status.textContent = "Could not post comment. Please try again.";
+        submit.disabled = false;
+        return;
+      }
+      form.reset();
+      status.textContent = "Comment posted.";
+      submit.disabled = false;
+      renderComments();
+    });
+    panel.append(form);
+  }
+
   function closePost() {
     if (!modal) return;
+    activeTarget = null;
     modal.classList.remove("open");
     modal.setAttribute("aria-hidden", "true");
     document.body.style.overflow = "";
@@ -138,14 +289,12 @@
   modal?.addEventListener("click", event => { if (event.target === modal) closePost(); });
   document.addEventListener("keydown", event => { if (event.key === "Escape") closePost(); });
 
-  // Markdown rendering is sanitized before being inserted into the page.
   const markedScript = document.createElement("script");
   markedScript.src = "https://cdn.jsdelivr.net/npm/marked/marked.min.js";
-  markedScript.onload = () => { loadPosts(); };
   const purifierScript = document.createElement("script");
   purifierScript.src = "https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js";
-  document.head.appendChild(purifierScript);
-  document.head.appendChild(markedScript);
-
-  loadProjects();
+  Promise.all([
+    new Promise(resolve => { markedScript.onload = resolve; markedScript.onerror = resolve; document.head.append(markedScript); }),
+    new Promise(resolve => { purifierScript.onload = resolve; purifierScript.onerror = resolve; document.head.append(purifierScript); })
+  ]).then(() => { loadProjects(); loadPosts(); });
 })();
