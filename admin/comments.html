@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#090909">
+<title>SPENDOG / COMMENT MODERATION</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{--bg:#090909;--panel:#121212;--white:#f4f0e8;--muted:#98948c;--red:#ff3b30;--yellow:#ffd43b;--line:rgba(244,240,232,.15);--mono:"DM Mono",monospace;--sans:"Space Grotesk",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:var(--sans);min-height:100vh;padding:28px 5vw}button,input,textarea{font:inherit}button{cursor:pointer}main{max-width:900px;margin:auto}.brand{font-weight:700;font-size:23px}.brand span{color:var(--yellow)}.eyebrow{font:10px var(--mono);letter-spacing:.13em;color:var(--yellow);margin:9px 0 20px}.panel{background:var(--panel);border:1px solid var(--line);padding:clamp(20px,4vw,36px);margin:20px 0}.hidden{display:none!important}h1{font-size:clamp(32px,6vw,52px);line-height:1;margin:0 0 14px}h2{font-size:23px;margin:0 0 16px}.muted,.small{color:var(--muted);font-size:13px;line-height:1.6}.field{display:grid;gap:8px;margin:18px 0}.field label{font:11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}input,textarea{width:100%;background:#090909;color:var(--white);border:1px solid var(--line);padding:13px}textarea{min-height:140px;resize:vertical}.btn{background:transparent;color:var(--white);border:1px solid var(--line);padding:11px 15px;font:10px var(--mono);letter-spacing:.08em}.btn:hover{border-color:var(--yellow)}.primary{background:var(--yellow);color:#090909;border-color:var(--yellow)}.danger{color:var(--red);border-color:rgba(255,59,48,.5)}.row{display:flex;justify-content:space-between;align-items:center;gap:14px}.notice{padding:13px;border:1px solid var(--line);margin:16px 0;font-size:13px}.notice.error{border-color:var(--red);color:#ffaaa5}.notice.success{border-color:#6fbe8c;color:#b8ebc9}.comment{border-top:1px solid var(--line);padding:18px 0}.meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font:10px var(--mono)}.message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.actions{display:flex;justify-content:flex-end;margin-top:12px}a{color:var(--yellow)}@media(max-width:600px){body{padding:20px 5vw}.row{align-items:flex-start}}
+</style>
+</head>
+<body><main>
+<header class="row"><div><div class="brand">spendog<span>.</span></div><div class="eyebrow">CONTROL ROOM / COMMENT MODERATION</div></div><a href="./">CMS ↗</a></header>
+<section id="login" class="panel"><div class="eyebrow">ADMIN SIGN IN</div><h1>Comment moderation.</h1><p class="muted">Sign in with the admin account configured in Supabase to manage banned words and delete journal/project comments.</p><div id="login-notice" class="notice error hidden" role="status"></div><form id="login-form"><div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn primary" type="submit">SIGN IN ↗</button></form></section>
+<section id="app" class="hidden">
+<div id="notice" class="notice hidden" role="status"></div>
+<section class="panel"><div class="row"><div><div class="eyebrow">01 / FILTER</div><h1>Banned words.</h1></div><button class="btn" id="signout" type="button">SIGN OUT</button></div><p class="muted">One word or phrase per line. Matching ignores capitalization and blocks a match anywhere in the comment name or text.</p><form id="words-form"><div class="field"><label for="words">Blocked words and phrases</label><textarea id="words" maxlength="10000" placeholder="word one&#10;phrase two"></textarea></div><button class="btn primary" type="submit">SAVE FILTER LIST</button></form></section>
+<section class="panel"><div class="eyebrow">02 / QUEUE</div><h2>Recent comments</h2><p class="muted">Up to 500 comments from journal entries and projects. Deletion is enforced by Supabase Row Level Security.</p><div id="comments"><p class="muted">Loading comments…</p></div></section>
+</section><p class="small"><a href="../">← Website</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../assets/js/supabase-config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let db;
+  const configured = () => window.supabase?.createClient && window.SPENDOG_SUPABASE_URL && window.SPENDOG_SUPABASE_KEY && !window.SPENDOG_SUPABASE_URL.includes('PASTE_YOUR');
+  function showNotice(message, type='') { const box=$('notice'); box.textContent=message; box.className='notice'+(type?' '+type:''); }
+  function showLoginNotice(message) { const box=$('login-notice'); box.textContent=message; box.classList.remove('hidden'); }
+  function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); loadSettings(); loadComments(); }
+  async function loadSettings() {
+    const {data,error}=await db.from('comment_moderation_settings').select('banned_words').eq('id',true).maybeSingle();
+    if(error){showNotice('Could not load filter settings. Run supabase/comment-moderation-setup.sql and verify the configured admin UUID.','error');return;}
+    $('words').value=(data?.banned_words||[]).join('\n');
+  }
+  $('words-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const banned_words=[...new Set($('words').value.split(/[\n,]/).map(word=>word.trim()).filter(Boolean))];
+    const {error}=await db.from('comment_moderation_settings').upsert({id:true,banned_words,updated_at:new Date().toISOString()},{onConflict:'id'});
+    if(error){showNotice('Could not save filter list. Check the admin UUID and SQL setup.','error');return;}
+    showNotice('Banned-word list saved. New matching comments will be rejected.','success');
+  });
+  async function loadComments() {
+    const root=$('comments');root.replaceChildren();
+    const {data,error}=await db.from('comments').select('id,target_type,target_id,name,content,created_at').order('created_at',{ascending:false}).limit(500);
+    if(error){const p=document.createElement('p');p.className='muted';p.textContent='Could not load comments. Run supabase-comments-setup.sql and check Supabase access.';root.append(p);return;}
+    if(!data?.length){const p=document.createElement('p');p.className='muted';p.textContent='No comments yet.';root.append(p);return;}
+    data.forEach(comment=>{
+      const card=document.createElement('article');card.className='comment';
+      const meta=document.createElement('div');meta.className='meta';
+      const author=document.createElement('strong');author.textContent=comment.name;
+      const date=document.createElement('time');date.textContent=new Date(comment.created_at).toLocaleString();meta.append(author,date);
+      const target=document.createElement('div');target.className='small';target.textContent=(comment.target_type==='post'?'JOURNAL':'PROJECT')+' · '+comment.target_id;
+      const body=document.createElement('p');body.className='message';body.textContent=comment.content;
+      const actions=document.createElement('div');actions.className='actions';
+      const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='DELETE COMMENT';
+      remove.addEventListener('click',async()=>{if(!confirm('Delete this comment permanently?'))return;remove.disabled=true;const {error:deleteError}=await db.from('comments').delete().eq('id',comment.id);if(deleteError){remove.disabled=false;showNotice('Delete denied. Only the configured admin account can delete comments.','error');return;}showNotice('Comment deleted.','success');loadComments();});
+      actions.append(remove);card.append(meta,target,body,actions);root.append(card);
+    });
+  }
+  async function start(){if(!configured()){showLoginNotice('Supabase is not configured.');return;}db=window.supabase.createClient(window.SPENDOG_SUPABASE_URL,window.SPENDOG_SUPABASE_KEY);const {data:{session}}=await db.auth.getSession();if(session)showApp();}
+  $('login-form').addEventListener('submit',async event=>{event.preventDefault();if(!db)return;const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){showLoginNotice(error.message);return;}showApp();});
+  $('signout').addEventListener('click',async()=>{await db.auth.signOut();$('app').classList.add('hidden');$('login').classList.remove('hidden');});
+  start();
+})();
+</script></body></html>
