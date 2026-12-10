@@ -27,12 +27,62 @@ create policy "Admin manages comment moderation settings"
   using (auth.uid() = 'YOUR-ADMIN-USER-UUID'::uuid)
   with check (auth.uid() = 'YOUR-ADMIN-USER-UUID'::uuid);
 
+-- Add thread and admin-label fields for existing installations.
+alter table public.comments
+  add column if not exists parent_id uuid references public.comments(id) on delete cascade,
+  add column if not exists is_admin boolean not null default false;
+
+drop policy if exists "Guests can add comments" on public.comments;
+create policy "Guests can add comments" on public.comments
+  for insert to anon, authenticated
+  with check (
+    target_type in ('post', 'project')
+    and is_admin = false
+    and char_length(btrim(name)) between 1 and 60
+    and char_length(btrim(content)) between 1 and 2000
+    and (
+      parent_id is null
+      or exists (
+        select 1 from public.comments as root_comment
+        where root_comment.id = comments.parent_id
+          and root_comment.parent_id is null
+          and root_comment.target_type = comments.target_type
+          and root_comment.target_id = comments.target_id
+      )
+    )
+  );
+
+create index if not exists comments_parent_created_idx
+  on public.comments (parent_id, created_at);
+
 -- Keep deletions admin-only at the database boundary; the UI is not a security control.
 grant delete on public.comments to authenticated;
 drop policy if exists "Only admin deletes journal and project comments" on public.comments;
 create policy "Only admin deletes journal and project comments"
   on public.comments for delete to authenticated
   using (auth.uid() = 'YOUR-ADMIN-USER-UUID'::uuid);
+
+drop policy if exists "Admin can add journal and project comments" on public.comments;
+create policy "Admin can add journal and project comments"
+  on public.comments for insert to authenticated
+  with check (
+    auth.uid() = 'YOUR-ADMIN-USER-UUID'::uuid
+    and parent_id is not null
+    and is_admin = true
+    and target_type in ('post', 'project')
+    and char_length(btrim(name)) between 1 and 60
+    and char_length(btrim(content)) between 1 and 2000
+    and (
+      parent_id is null
+      or exists (
+        select 1 from public.comments as root_comment
+        where root_comment.id = comments.parent_id
+          and root_comment.parent_id is null
+          and root_comment.target_type = comments.target_type
+          and root_comment.target_id = comments.target_id
+      )
+    )
+  );
 
 create or replace function public.reject_comments_with_banned_words()
 returns trigger

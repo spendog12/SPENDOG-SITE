@@ -16,6 +16,6 @@ For externally hosted files, make sure the host allows direct media playback (no
 
 ## Enable guest comments
 
-Comments are stored in Supabase; no visitor account is created or required. Run `supabase-comments-setup.sql` once in the Supabase SQL Editor. After that, opening a project or journal entry shows comments and an “Add comment as (name)” form. Names and comments are length-limited and displayed as text, not executable HTML.
+Comments are stored in Supabase; no visitor account is created or required. Run `supabase-comments-setup.sql` in the Supabase SQL Editor, then follow `COMMENT-MODERATION-SETUP.md` to enable one-level replies. Opening a project or journal entry shows comments and an “Add comment as (name)” form. Names and comments are length-limited and displayed as text, not executable HTML. Admin replies are highlighted so they stand apart from visitor comments.
 
 Guest commenting is public, so anyone can post. The form has a basic honeypot and the database enforces length limits, but these are not a substitute for server-side rate limiting or moderation. If spam becomes an issue, add a moderation/anti-spam service before allowing comments to appear publicly.
