@@ -1,5 +1,5 @@
 -- Add one-level replies and admin replies to existing journal/project comments.
--- Replace YOUR-ADMIN-USER-UUID with the admin UUID from Authentication > Users.
+-- Replace 88225bbe-dcf0-49b7-8b73-eb1e40c105bb with the admin UUID from Authentication > Users.
 
 alter table public.comments
   add column if not exists parent_id uuid references public.comments(id) on delete cascade,
@@ -34,7 +34,7 @@ drop policy if exists "Admin can add journal and project comments" on public.com
 create policy "Admin can add journal and project comments"
   on public.comments for insert to authenticated
   with check (
-    auth.uid() = 'YOUR-ADMIN-USER-UUID'::uuid
+    auth.uid() = '88225bbe-dcf0-49b7-8b73-eb1e40c105bb'::uuid
     and parent_id is not null
     and is_admin = true
     and target_type in ('post', 'project')
