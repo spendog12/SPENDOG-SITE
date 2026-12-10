@@ -1,5 +1,5 @@
--- Add one-level replies and admin replies to existing journal/project comments.
--- Replace 88225bbe-dcf0-49b7-8b73-eb1e40c105bb with the admin UUID from Authentication > Users.
+-- Add one-level replies and admin comments/replies to existing journal/project comments.
+-- Uses the admin UUID configured for this site's Supabase account.
 
 alter table public.comments
   add column if not exists parent_id uuid references public.comments(id) on delete cascade,
@@ -35,7 +35,6 @@ create policy "Admin can add journal and project comments"
   on public.comments for insert to authenticated
   with check (
     auth.uid() = '88225bbe-dcf0-49b7-8b73-eb1e40c105bb'::uuid
-    and parent_id is not null
     and is_admin = true
     and target_type in ('post', 'project')
     and char_length(btrim(name)) between 1 and 60

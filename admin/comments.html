@@ -14,11 +14,12 @@
 </head>
 <body><main>
 <header class="row"><div><div class="brand">spendog<span>.</span></div><div class="eyebrow">CONTROL ROOM / COMMENT MODERATION</div></div><a href="./">CMS ↗</a></header>
-<section id="login" class="panel"><div class="eyebrow">ADMIN SIGN IN</div><h1>Comment moderation.</h1><p class="muted">Sign in with the admin account configured in Supabase to reply to existing comments, manage banned words, and moderate journal/project comments.</p><div id="login-notice" class="notice error hidden" role="status"></div><form id="login-form"><div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn primary" type="submit">SIGN IN ↗</button></form></section>
+<section id="login" class="panel"><div class="eyebrow">ADMIN SIGN IN</div><h1>Comment moderation.</h1><p class="muted">Sign in with the admin account configured in Supabase to post standalone comments, reply to existing comments, manage banned words, and moderate journal/project comments.</p><div id="login-notice" class="notice error hidden" role="status"></div><form id="login-form"><div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn primary" type="submit">SIGN IN ↗</button></form></section>
 <section id="app" class="hidden">
 <div id="notice" class="notice hidden" role="status"></div>
 <section class="panel"><div class="row"><div><div class="eyebrow">01 / FILTER</div><h1>Banned words.</h1></div><button class="btn" id="signout" type="button">SIGN OUT</button></div><p class="muted">One word or phrase per line. Matching ignores capitalization and blocks a match anywhere in the comment name or text.</p><form id="words-form"><div class="field"><label for="words">Blocked words and phrases</label><textarea id="words" maxlength="10000" placeholder="word one&#10;phrase two"></textarea></div><button class="btn primary" type="submit">SAVE FILTER LIST</button></form></section>
-<section class="panel"><div class="eyebrow">02 / QUEUE</div><h2>Recent comments</h2><p class="muted">Up to 500 comments from journal entries and projects. Reply as the site admin or delete comments. Deletion is enforced by Supabase Row Level Security.</p><div id="comments"><p class="muted">Loading comments…</p></div></section>
+<section class="panel"><div class="eyebrow">02 / ADMIN MESSAGE</div><h2>Leave a note.</h2><p class="muted">Post a standalone message on a journal entry or project. It will be marked as a site admin comment and highlighted on the public page.</p><form id="admin-comment-form"><div class="field"><label for="admin-target">Journal entry or project</label><select id="admin-target" required><option value="">Loading…</option></select></div><div class="field"><label for="admin-content">Message</label><textarea id="admin-content" maxlength="2000" required placeholder="Write an admin comment…"></textarea></div><button class="btn primary" type="submit">POST ADMIN COMMENT ↗</button></form></section>
+<section class="panel"><div class="eyebrow">03 / QUEUE</div><h2>Recent comments</h2><p class="muted">Up to 500 comments from journal entries and projects. Reply as the site admin or delete comments. Deletion is enforced by Supabase Row Level Security.</p><div id="comments"><p class="muted">Loading comments…</p></div></section>
 </section><p class="small"><a href="../">← Website</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../assets/js/supabase-config.js"></script>
@@ -29,7 +30,7 @@
   const configured = () => window.supabase?.createClient && window.SPENDOG_SUPABASE_URL && window.SPENDOG_SUPABASE_KEY && !window.SPENDOG_SUPABASE_URL.includes('PASTE_YOUR');
   function showNotice(message, type='') { const box=$('notice'); box.textContent=message; box.className='notice'+(type?' '+type:''); }
   function showLoginNotice(message) { const box=$('login-notice'); box.textContent=message; box.classList.remove('hidden'); }
-  function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); loadSettings(); loadComments(); }
+  function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); loadSettings(); loadTargets(); loadComments(); }
   async function loadSettings() {
     const {data,error}=await db.from('comment_moderation_settings').select('banned_words').eq('id',true).maybeSingle();
     if(error){showNotice('Could not load filter settings. Run supabase/comment-moderation-setup.sql and verify the configured admin UUID.','error');return;}
@@ -41,6 +42,28 @@
     const {error}=await db.from('comment_moderation_settings').upsert({id:true,banned_words,updated_at:new Date().toISOString()},{onConflict:'id'});
     if(error){showNotice('Could not save filter list. Check the admin UUID and SQL setup.','error');return;}
     showNotice('Banned-word list saved. New matching comments will be rejected.','success');
+  });
+  async function loadTargets() {
+    const select=$('admin-target');
+    const [posts,projects]=await Promise.all([
+      db.from('posts').select('id,title').order('title'),
+      db.from('projects').select('id,title').order('title')
+    ]);
+    if(posts.error||projects.error){select.replaceChildren(new Option('Could not load journal and projects',''));showNotice('Could not load comment targets. Verify the admin content access policies.','error');return;}
+    select.replaceChildren(new Option('Choose a journal entry or project',''));
+    (posts.data||[]).forEach(item=>select.add(new Option('JOURNAL · '+item.title,'post:'+item.id)));
+    (projects.data||[]).forEach(item=>select.add(new Option('PROJECT · '+item.title,'project:'+item.id)));
+    if(select.options.length===1)select.add(new Option('No journal entries or projects found',''));
+  }
+  $('admin-comment-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const [target_type,target_id]=$('admin-target').value.split(':');
+    if(!target_type||!target_id)return;
+    const submit=event.submitter||$('admin-comment-form').querySelector('[type="submit"]');submit.disabled=true;
+    const {error}=await db.from('comments').insert({target_type,target_id,parent_id:null,name:'SPENDOG',content:$('admin-content').value.trim(),is_admin:true});
+    submit.disabled=false;
+    if(error){showNotice('Could not post admin comment. Check the comment-replies SQL setup and configured admin UUID.','error');return;}
+    $('admin-comment-form').reset();showNotice('Admin comment posted.','success');loadComments();
   });
   async function loadComments() {
     const root=$('comments');root.replaceChildren();
