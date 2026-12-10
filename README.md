@@ -12,7 +12,7 @@ This package keeps the original visual design and adds a Supabase-powered journa
 ## Setup
 Run `supabase-setup.sql` in the Supabase SQL Editor and configure your admin user and Row Level Security policies. The existing CMS reads public published posts and visible projects; only your admin account should be able to edit them. Do not put a Supabase secret/service_role key in browser files.
 
-To enable guest comments, run `supabase-comments-setup.sql` in the Supabase SQL Editor. For threaded replies and highlighted admin replies from the dashboard, follow `COMMENT-MODERATION-SETUP.md`.
+To enable guest comments, run `supabase-comments-setup.sql` in the Supabase SQL Editor. For threaded replies and highlighted standalone admin comments/replies from the dashboard, follow `COMMENT-MODERATION-SETUP.md`.
 
 To enable uploads from the admin area, follow `ADMIN-MEDIA-UPLOAD.md`. The GitHub fine-grained token is stored as a Supabase Edge Function secret and never exposed to the browser.
 

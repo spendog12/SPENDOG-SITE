@@ -67,7 +67,6 @@ create policy "Admin can add journal and project comments"
   on public.comments for insert to authenticated
   with check (
     auth.uid() = 'YOUR-ADMIN-USER-UUID'::uuid
-    and parent_id is not null
     and is_admin = true
     and target_type in ('post', 'project')
     and char_length(btrim(name)) between 1 and 60
