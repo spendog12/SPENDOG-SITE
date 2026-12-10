@@ -163,7 +163,7 @@
     style.textContent = `
       .article-content img,.article-content video,.article-content audio,.project-description img,.project-description video,.project-description audio{display:block;max-width:100%;height:auto;margin:1.5rem 0;border-radius:4px}
       .article-content audio,.project-description audio{width:100%}.project-description{color:var(--muted);font-size:14px;line-height:1.65;overflow-wrap:anywhere}.project-description p{margin:0 0 1em}.project-description img{max-height:360px;object-fit:cover}.project-media-image{display:block;width:100%;max-height:320px;object-fit:cover;margin:14px 0;border:1px solid var(--line)}
-      .project-open{background:none;border:0;color:var(--yellow);font:10px var(--mono);cursor:pointer}.comments{border-top:1px solid var(--line);margin-top:42px;padding-top:26px}.comments h3{font-size:24px;margin:0 0 18px}.comment-list{display:grid;gap:12px;margin:20px 0}.comment{border:1px solid var(--line);padding:14px}.comment strong{font:11px var(--mono);color:var(--yellow)}.comment time{font:10px var(--mono);color:var(--muted);margin-left:10px}.comment p{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0;color:#d6d1c8;line-height:1.6}.comment-form{display:grid;gap:12px}.comment-form label{font:10px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.comment-form input,.comment-form textarea{display:block;width:100%;margin-top:7px;background:#090909;border:1px solid var(--line);color:var(--white);padding:12px}.comment-form textarea{min-height:110px;resize:vertical}.comment-form button{justify-self:start;background:var(--yellow);border:0;color:#090909;padding:12px 16px;font:10px var(--mono);cursor:pointer}.comment-status{font:11px var(--mono);color:var(--muted);min-height:1em}.comment-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}`;
+      .project-open{background:none;border:0;color:var(--yellow);font:10px var(--mono);cursor:pointer}.comments{border-top:1px solid var(--line);margin-top:42px;padding-top:26px}.comments h3{font-size:24px;margin:0 0 18px}      .comment-list{display:grid;gap:12px;margin:20px 0}.comment{border:1px solid var(--line);padding:14px}.comment strong{font:11px var(--mono);color:var(--yellow)}.comment time{font:10px var(--mono);color:var(--muted);margin-left:10px}.comment p{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0;color:#d6d1c8;line-height:1.6}.comment-form{display:grid;gap:12px}.comment-form label{font:10px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.comment-form input,.comment-form textarea{display:block;width:100%;margin-top:7px;background:#090909;border:1px solid var(--line);color:var(--white);padding:12px}.comment-form textarea{min-height:110px;resize:vertical}.comment-form button,.comment-reply-button{justify-self:start;background:var(--yellow);border:0;color:#090909;padding:12px 16px;font:10px var(--mono);cursor:pointer}.comment-reply-button{padding:8px 10px;background:transparent;color:var(--yellow);border:1px solid var(--line)}.comment-replies{display:grid;gap:10px;margin:14px 0 0 18px;padding-left:14px;border-left:1px solid var(--yellow)}.comment-admin{border-color:rgba(255,212,59,.75);background:rgba(255,212,59,.07)}.comment-admin strong{color:var(--yellow)}.comment-badge{display:inline-block;margin-left:9px;padding:3px 6px;border:1px solid var(--yellow);color:var(--yellow);font:9px var(--mono);letter-spacing:.08em}.comment-status{font:11px var(--mono);color:var(--muted);min-height:1em}.comment-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}@media(max-width:600px){.comment-replies{margin-left:8px;padding-left:9px}}`;
     document.head.append(style);
   }
 
@@ -203,6 +203,8 @@
   }
 
   async function renderComments() {
+    const target = activeTarget;
+    if (!target) return;
     let panel = document.getElementById("guest-comments");
     if (!panel) {
       panel = node("section", "comments");
@@ -215,25 +217,28 @@
     list.append(node("p", "comment-status", "Loading comments…"));
     panel.append(list);
 
-    const { data, error } = await client.from("comments").select("id,name,content,created_at")
-      .eq("target_type", activeTarget.type).eq("target_id", activeTarget.id)
+    const { data, error } = await client.from("comments").select("id,parent_id,name,content,is_admin,created_at")
+      .eq("target_type", target.type).eq("target_id", target.id)
       .order("created_at", { ascending: true }).limit(100);
-    if (!panel.isConnected) return;
+    if (!panel.isConnected || activeTarget !== target) return;
     list.replaceChildren();
     if (error) {
       list.append(node("p", "comment-status", "Comments are not set up yet. The site owner needs to run the comments SQL setup."));
     } else if (!data || !data.length) {
       list.append(node("p", "comment-status", "No comments yet — be the first."));
     } else {
-      data.forEach(comment => {
-        const item = node("article", "comment");
-        item.append(node("strong", "", comment.name));
-        const time = node("time", "", formatDate(comment.created_at));
-        item.append(time, node("p", "", comment.content));
+      const roots = data.filter(comment => !comment.parent_id);
+      roots.forEach(comment => {
+        const item = renderComment(comment, data.filter(reply => reply.parent_id === comment.id), target);
         list.append(item);
       });
     }
 
+    const form = makeCommentForm(null, target);
+    panel.append(form);
+  }
+
+  function makeCommentForm(parentId, target) {
     const form = document.createElement("form");
     form.className = "comment-form";
     const nameLabel = node("label", "", "Add comment as (name)");
@@ -241,40 +246,69 @@
     name.name = "name"; name.maxLength = 60; name.required = true; name.autocomplete = "name";
     name.placeholder = "Your name";
     nameLabel.append(name);
-    const messageLabel = node("label", "", "Comment");
+    const messageLabel = node("label", "", parentId ? "Reply" : "Comment");
     const message = document.createElement("textarea");
     message.name = "content"; message.maxLength = 2000; message.required = true;
-    message.placeholder = "Write a comment…";
+    message.placeholder = parentId ? "Write a reply…" : "Write a comment…";
     messageLabel.append(message);
     const trapLabel = node("label", "comment-honeypot", "Leave this field empty");
     const trap = document.createElement("input"); trap.name = "website"; trap.tabIndex = -1; trap.autocomplete = "off";
     trapLabel.append(trap);
     const status = node("p", "comment-status", "");
-    const submit = node("button", "", "POST COMMENT ↗"); submit.type = "submit";
+    const submit = node("button", "", parentId ? "POST REPLY ↗" : "POST COMMENT ↗"); submit.type = "submit";
     form.append(nameLabel, messageLabel, trapLabel, submit, status);
     form.addEventListener("submit", async event => {
       event.preventDefault();
       if (trap.value) return;
       submit.disabled = true;
       status.textContent = "Posting…";
-      const target = activeTarget;
       const { error: insertError } = await client.from("comments").insert({
         target_type: target.type,
         target_id: target.id,
+        parent_id: parentId,
         name: name.value.trim(),
         content: message.value.trim()
       });
       if (insertError) {
-        status.textContent = "Could not post comment. Please try again.";
+        status.textContent = "Could not post. Please try again.";
         submit.disabled = false;
         return;
       }
       form.reset();
-      status.textContent = "Comment posted.";
+      status.textContent = parentId ? "Reply posted." : "Comment posted.";
       submit.disabled = false;
-      renderComments();
+      await renderComments();
     });
-    panel.append(form);
+    return form;
+  }
+
+  function renderComment(comment, replies, target) {
+    const item = node("article", "comment" + (comment.is_admin ? " comment-admin" : ""));
+    const author = node("strong", "", comment.name);
+    if (comment.is_admin) author.append(node("span", "comment-badge", "SITE ADMIN"));
+    const time = node("time", "", formatDate(comment.created_at));
+    item.append(author, time, node("p", "", comment.content));
+
+    const reply = node("button", "comment-reply-button", "REPLY");
+    reply.type = "button";
+    const replyWrap = document.createElement("div");
+    replyWrap.hidden = true;
+    reply.addEventListener("click", () => { replyWrap.hidden = !replyWrap.hidden; });
+    replyWrap.append(makeCommentForm(comment.id, target));
+    item.append(reply, replyWrap);
+
+    if (replies.length) {
+      const replyList = node("div", "comment-replies");
+      replies.forEach(child => {
+        const replyCard = node("article", "comment" + (child.is_admin ? " comment-admin" : ""));
+        const replyAuthor = node("strong", "", child.name);
+        if (child.is_admin) replyAuthor.append(node("span", "comment-badge", "SITE ADMIN"));
+        replyCard.append(replyAuthor, node("time", "", formatDate(child.created_at)), node("p", "", child.content));
+        replyList.append(replyCard);
+      });
+      item.append(replyList);
+    }
+    return item;
   }
 
   function closePost() {
