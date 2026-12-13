@@ -102,7 +102,7 @@ function choose(next){
   buildPad([['action','FLAP',flap]]);
   showOverlay('Bird','TAP, PRESS SPACE, OR USE ↑ TO FLY THROUGH THE GAPS.');
  }else if(mode==='blocks'){
-  $('#instruction').innerHTML='<b>← →</b> MOVE<br><b>↑</b> TURN<br><b>↓</b> SOFT DROP<br><b>SPACE</b> DROP';
+  $('#instruction').innerHTML='<b>← →</b> MOVE<br><b>Z / ↑</b> TURN<br><b>↓</b> SOFT DROP<br><b>SPACE</b> DROP';
   buildPad([['left','←',()=>movePiece(-1)],['up','↻',rotatePiece],['right','→',()=>movePiece(1)],['down','↓',()=>dropPiece(false)],['action','DROP',()=>dropPiece(true)]]);
   showOverlay('Blocks','FIT THE SHAPES TOGETHER AND CLEAR ROWS.');
  }else{
@@ -140,7 +140,7 @@ function startMode(){if(!mode)choose('flight');begin()}
 function resetMode(){
  setScore(0);
  if(mode==='flight')flight={y:height*.45,velocity:0,pipes:[{x:width+40,gapY:270,passed:false}]};
- if(mode==='blocks'){blocks={board:Array.from({length:20},()=>Array(10).fill('')),piece:null,gravity:0,lines:0};blocks.piece=newPiece()}
+ if(mode==='blocks'){blocks={board:Array.from({length:20},()=>Array(10).fill('')),piece:null,gravity:0,lines:0,motion:null,pulseAt:performance.now()};blocks.piece=newPiece()}
  if(mode==='trail')trail={body:[{x:10,y:12},{x:9,y:12},{x:8,y:12}],direction:{x:1,y:0},next:{x:1,y:0},food:{x:16,y:12},clock:0};
 }
 function flap(){if(!flight)return;flight.velocity=-7.2;if(!active)begin()}
@@ -183,12 +183,26 @@ function newPiece(){const shape=shapes[Math.floor(Math.random()*shapes.length)];
 function validPiece(piece){
  return piece.cells.every((row,y)=>row.every((value,x)=>!value||(piece.x+x>=0&&piece.x+x<10&&piece.y+y<20&&(piece.y+y<0||!blocks.board[piece.y+y][piece.x+x]))));
 }
-function movePiece(dx){if(!blocks)return;const next={...blocks.piece,x:blocks.piece.x+dx};if(validPiece(next)){blocks.piece=next;paint()}}
+function piecePose(){
+ if(!blocks?.piece)return null;
+ const motion=blocks.motion;
+ if(!motion)return blocks.piece;
+ const t=Math.min(1,(performance.now()-motion.started)/motion.duration);
+ const eased=t*t*(3-2*t);
+ if(t===1){blocks.motion=null;return blocks.piece}
+ return{...blocks.piece,x:motion.fromX+(blocks.piece.x-motion.fromX)*eased,y:motion.fromY+(blocks.piece.y-motion.fromY)*eased};
+}
+function animatePiece(next,duration=105){
+ const current=piecePose();
+ blocks.piece=next;
+ blocks.motion=current?{fromX:current.x,fromY:current.y,started:performance.now(),duration}:null;
+}
+function movePiece(dx){if(!blocks)return;const next={...blocks.piece,x:blocks.piece.x+dx};if(validPiece(next)){animatePiece(next);paint()}}
 function rotatePiece(){
  if(!blocks)return;
  const cells=blocks.piece.cells[0].map((_,x)=>blocks.piece.cells.map(row=>row[x]).reverse());
  const next={...blocks.piece,cells};
- if(validPiece(next)){blocks.piece=next;paint()}
+ if(validPiece(next)){animatePiece(next);blocks.pulseAt=performance.now();paint()}
 }
 function lockPiece(){
  const piece=blocks.piece;
@@ -198,18 +212,18 @@ function lockPiece(){
  while(remaining.length<20)remaining.unshift(Array(10).fill(''));
  blocks.board=remaining;blocks.lines+=cleared;
  if(cleared)setScore(points+[0,100,300,500,800][cleared]);
- blocks.piece=newPiece();
+ blocks.piece=newPiece();blocks.motion=null;blocks.pulseAt=performance.now();
  if(!validPiece(blocks.piece))endMode('THE STACK REACHED THE TOP.');
 }
 function stepBlocks(delta){
  blocks.gravity+=delta;
  const pace=Math.max(110,800-Math.floor(points/500)*60);
- if(blocks.gravity>=pace){blocks.gravity=0;const next={...blocks.piece,y:blocks.piece.y+1};if(validPiece(next))blocks.piece=next;else lockPiece()}
+ if(blocks.gravity>=pace){blocks.gravity=0;const next={...blocks.piece,y:blocks.piece.y+1};if(validPiece(next))animatePiece(next,Math.min(110,Math.max(70,pace*.18)));else lockPiece()}
 }
 function dropPiece(hard){
  if(!blocks||!active)return;
  if(hard){while(validPiece({...blocks.piece,y:blocks.piece.y+1}))blocks.piece.y++;lockPiece()}
- else{const next={...blocks.piece,y:blocks.piece.y+1};if(validPiece(next))blocks.piece=next;else lockPiece()}
+ else{const next={...blocks.piece,y:blocks.piece.y+1};if(validPiece(next))animatePiece(next,90);else lockPiece()}
  paint();
 }
 function drawBlocks(){
@@ -220,8 +234,22 @@ function drawBlocks(){
  for(let x=0;x<=10;x++){ctx.beginPath();ctx.moveTo(left+x*cell,top);ctx.lineTo(left+x*cell,top+20*cell);ctx.stroke()}
  for(let y=0;y<=20;y++){ctx.beginPath();ctx.moveTo(left,top+y*cell);ctx.lineTo(left+10*cell,top+y*cell);ctx.stroke()}
  blocks.board.forEach((row,y)=>row.forEach((color,x)=>{if(color)drawCell(left+x*cell,top+y*cell,cell,color)}));
- if(blocks.piece)blocks.piece.cells.forEach((row,y)=>row.forEach((value,x)=>{if(value)drawCell(left+(blocks.piece.x+x)*cell,top+(blocks.piece.y+y)*cell,cell,blocks.piece.color)}));
+ if(blocks.piece){
+  const ghost={...blocks.piece};
+  while(validPiece({...ghost,y:ghost.y+1}))ghost.y++;
+  ghost.cells.forEach((row,y)=>row.forEach((value,x)=>{
+   if(value){ctx.strokeStyle='rgba(255,212,59,.38)';ctx.lineWidth=1.5;ctx.strokeRect(left+(ghost.x+x)*cell+4,top+(ghost.y+y)*cell+4,cell-8,cell-8)}
+  }));
+  const visual=piecePose(),pulse=Math.min(1,(performance.now()-blocks.pulseAt)/130);
+  drawPiece(visual,left,top,cell,.94+.06*(pulse*pulse*(3-2*pulse)));
+ }
  ctx.fillStyle=colors.muted;ctx.font='11px monospace';ctx.fillText('LINES  '+blocks.lines,20,height-20);
+}
+function drawPiece(piece,left,top,cell,scale){
+ const centerX=left+(piece.x+piece.cells[0].length/2)*cell,centerY=top+(piece.y+piece.cells.length/2)*cell;
+ ctx.save();ctx.translate(centerX,centerY);ctx.scale(scale,scale);ctx.translate(-centerX,-centerY);
+ piece.cells.forEach((row,y)=>row.forEach((value,x)=>{if(value)drawCell(left+(piece.x+x)*cell,top+(piece.y+y)*cell,cell,piece.color)}));
+ ctx.restore();
 }
 function drawCell(x,y,size,color){
  ctx.fillStyle=color;ctx.fillRect(x+1,y+1,size-2,size-2);
@@ -270,7 +298,7 @@ function keydown(event){
  if(mode==='blocks'){
   if(key==='arrowleft'){event.preventDefault();movePiece(-1)}
   if(key==='arrowright'){event.preventDefault();movePiece(1)}
-  if(key==='arrowup'){event.preventDefault();rotatePiece()}
+  if(key==='arrowup'||key==='z'){event.preventDefault();rotatePiece()}
   if(key==='arrowdown'){event.preventDefault();dropPiece(false)}
   if(key===' '){event.preventDefault();dropPiece(true)}
  }
