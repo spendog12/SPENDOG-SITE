@@ -225,7 +225,7 @@ footer strong{color:var(--white);font-weight:500}
 <section class="section" id="music">
  <div class="section-head reveal"><div><div class="kicker">04 / my_music</div><h2>Sound is<br>suuuper cool.</h2></div><div class="section-index">[ AUDIO_DEPARTMENT ]</div></div>
  <div class="music-panel reveal">
-  <div><h3>i suck at it though....</h3><p>i make music for games and for the fun of making it :)) soundfonts from 2009 made by some hobo, broken synths, SHREDDAGE 3 HYDRA ALL THE WAY, funky ah textures and the occasional deep dive into a phased square wave for somr reason</p><div class="music-links"><a class="pill" href="mailto:hello@spendog.co.uk?subject=Music%20enquiry">MUSIC ENQUIRIES ↗</a><a class="pill" href="#contact">GET IN TOUCH ↗</a></div></div>
+  <div><h3>i suck at it though....</h3><p>i make music for imaginary worlds and because making it scratches my brain just right :)) soundfonts from 2009 made by some hobo, broken synths, SHREDDAGE 3 HYDRA ALL THE WAY, funky ah textures and the occasional deep dive into a phased square wave for somr reason</p><div class="music-links"><a class="pill" href="mailto:hello@spendog.co.uk?subject=Music%20enquiry">MUSIC ENQUIRIES ↗</a><a class="pill" href="#contact">GET IN TOUCH ↗</a></div></div>
   <div class="wave" aria-label="Animated audio waveform"></div>
  </div>
 </section>
@@ -348,8 +348,24 @@ motionPreference.addEventListener('change',syncVfx);
 syncVfx();
 const toast=$('#toast');
 $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('hello@spendog.co.uk');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800)}catch(e){location.href='mailto:hello@spendog.co.uk'}});
-let secretClicks=0;
-$('#secret').addEventListener('click',()=>{secretClicks++;if(secretClicks===1){$('#secret').textContent='[ AGAIN? ]'}if(secretClicks>=5){document.body.style.setProperty('--red','#ffd43b');document.body.style.setProperty('--yellow','#ff3b30');$('#secret').textContent='[ YOU FOUND THE COLOUR SWITCH ]';secretClicks=0;setTimeout(()=>{$('#secret').textContent="[ DON'T CLICK ]";document.body.style.setProperty('--red','#ff3b30');document.body.style.setProperty('--yellow','#ffd43b')},3500)}});
+let secretClicks=0,secretUnlocked=false;
+$('#secret').addEventListener('click',()=>{
+ if(secretUnlocked){location.href='/educate/';return}
+ secretClicks++;
+ if(secretClicks===1)$('#secret').textContent='[ AGAIN? ]';
+ if(secretClicks>=5){
+  secretUnlocked=true;
+  document.body.style.setProperty('--red','#ffd43b');
+  document.body.style.setProperty('--yellow','#ff3b30');
+  $('#secret').textContent='[ OPEN /EDUCATE ]';
+  secretClicks=0;
+  setTimeout(()=>{
+   document.body.style.setProperty('--red','#ff3b30');
+   document.body.style.setProperty('--yellow','#ffd43b');
+   $('#secret').textContent='[ OPEN /EDUCATE ]';
+  },3500);
+ }
+});
 </script>
 </body>
 </html>
