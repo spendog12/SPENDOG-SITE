@@ -4,20 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#090909">
-<meta name="description" content="Spencer / Spendo​​g — independent creative projects, music, technology and experiments.">
-<title>SPENDOG — independent by design</title>
+<meta name="description" content="hey i'm spendog i do things, heres a website with all my crap">
+<title>spendog- tell your friends:))</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 :root{--bg:#090909;--panel:#111;--panel2:#171717;--white:#f4f0e8;--muted:#98948c;--red:#ff3b30;--yellow:#ffd43b;--line:rgba(244,240,232,.16);--mono:"DM Mono",monospace;--sans:"Space Grotesk",Arial,sans-serif;--mx:50vw;--my:50vh}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;background:var(--bg);color:var(--white);font-family:var(--sans);overflow-x:hidden;cursor:none}
-body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.17'/%3E%3C/svg%3E");mix-blend-mode:screen}
 a{color:inherit;text-decoration:none}
 button{font:inherit}
 ::selection{background:var(--yellow);color:#090909}
-.cursor{position:fixed;left:0;top:0;width:13px;height:13px;border-radius:50%;background:var(--yellow);pointer-events:none;z-index:100;transform:translate(-50%,-50%);mix-blend-mode:difference;transition:width .18s,height .18s}
-.cursor-ring{position:fixed;left:0;top:0;width:38px;height:38px;border:1px solid rgba(255,212,59,.65);border-radius:50%;pointer-events:none;z-index:99;transform:translate(-50%,-50%);transition:width .25s,height .25s}
+.cursor{position:fixed;left:0;top:0;width:13px;height:13px;border-radius:50%;background:var(--yellow);pointer-events:none;z-index:100;transform:translate3d(var(--cursor-x,50vw),var(--cursor-y,50vh),0) translate(-50%,-50%);mix-blend-mode:difference;transition:width .18s,height .18s}
+.cursor-ring{position:fixed;left:0;top:0;width:38px;height:38px;border:1px solid rgba(255,212,59,.65);border-radius:50%;pointer-events:none;z-index:99;transform:translate3d(var(--ring-x,50vw),var(--ring-y,50vh),0) translate(-50%,-50%);transition:width .25s,height .25s}
 body.hovering .cursor{width:26px;height:26px}body.hovering .cursor-ring{width:60px;height:60px}
 .noise-glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(500px circle at var(--mx) var(--my),rgba(255,59,48,.075),transparent 70%);z-index:0}
 .progress{position:fixed;top:0;left:0;height:2px;width:0;background:var(--yellow);z-index:101}
@@ -31,12 +32,13 @@ nav.scrolled{background:rgba(9,9,9,.86);backdrop-filter:blur(16px);border-color:
 main,footer{position:relative;z-index:1}
 .hero{min-height:100svh;padding:140px 8vw 70px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
 .hero-grid{position:absolute;inset:0;opacity:.14;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:68px 68px;mask-image:linear-gradient(to bottom,black,transparent 90%)}
+.hero-vfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:.58}
 .hero-orb{position:absolute;width:min(46vw,620px);aspect-ratio:1;right:4vw;top:18%;border:1px solid rgba(255,212,59,.18);border-radius:50%;animation:orbit 28s linear infinite}
 .hero-orb:before,.hero-orb:after{content:"";position:absolute;border:1px solid rgba(255,59,48,.3);border-radius:50%;inset:12%;transform:rotate(38deg) scaleX(.55)}
 .hero-orb:after{inset:27%;border-color:rgba(255,212,59,.35);transform:rotate(-48deg) scaleX(.72)}
 .orb-core{position:absolute;inset:43%;border-radius:50%;background:var(--red);box-shadow:0 0 80px rgba(255,59,48,.6),0 0 180px rgba(255,59,48,.18);animation:core 4s ease-in-out infinite}
 .orb-label{position:absolute;right:13%;top:18%;font:10px var(--mono);color:var(--yellow);letter-spacing:.2em}
-.eyebrow{display:flex;align-items:center;gap:13px;font:11px var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--yellow);margin-bottom:26px}
+.eyebrow{display:flex;align-items:center;gap:13px;font:11px var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--yellow);margin-bottom:26px;position:relative;z-index:2}
 .eyebrow:before{content:"";width:30px;height:1px;background:var(--red)}
 h1{font-size:clamp(78px,15vw,220px);line-height:.76;letter-spacing:-.105em;margin:0;position:relative;z-index:2;font-weight:700}
 h1 .outline{color:transparent;-webkit-text-stroke:1px rgba(244,240,232,.7);display:block;margin-left:11vw}
@@ -45,7 +47,7 @@ h1 .solid{display:block}
 .hero-copy{max-width:390px;font-size:16px;line-height:1.6;color:#c2bdb4}
 .hero-copy strong{color:var(--white);font-weight:600}
 .hero-meta{font:10px var(--mono);line-height:1.9;color:var(--muted);text-align:right}
-.scroll-cue{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);font:9px var(--mono);letter-spacing:.2em;color:var(--muted);display:flex;align-items:center;gap:12px}
+.scroll-cue{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);font:9px var(--mono);letter-spacing:.2em;color:var(--muted);display:flex;align-items:center;gap:12px;z-index:2}
 .scroll-cue:after{content:"";height:34px;width:1px;background:linear-gradient(var(--yellow),transparent);position:absolute;top:24px;left:50%;animation:scrollline 1.5s infinite}
 .marquee{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:17px 0;background:var(--yellow);color:#0b0b0b;transform:rotate(-1deg) scale(1.02);position:relative;z-index:3}
 .marquee-track{display:flex;white-space:nowrap;animation:marquee 27s linear infinite;font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase}
@@ -65,6 +67,8 @@ h2{font-size:clamp(42px,7vw,92px);letter-spacing:-.075em;line-height:.9;margin:1
 .projects{background:#0d0d0d}
 .project-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 .project{min-height:330px;background:var(--panel);border:1px solid var(--line);padding:30px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;transition:transform .35s,border-color .35s}
+.project:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(420px circle at var(--card-x,50%) var(--card-y,50%),rgba(255,212,59,.12),transparent 65%);transition:opacity .3s}
+.project:hover:after{opacity:1}
 .project:hover{transform:translateY(-7px);border-color:rgba(255,212,59,.65)}
 .project:before{content:"";position:absolute;width:230px;height:230px;border:1px solid rgba(255,212,59,.18);border-radius:50%;right:-55px;top:-65px;transition:transform .7s}
 .project:hover:before{transform:scale(1.35) rotate(40deg)}
@@ -92,7 +96,8 @@ h2{font-size:clamp(42px,7vw,92px);letter-spacing:-.075em;line-height:.9;margin:1
 .pill{border:1px solid rgba(0,0,0,.5);padding:10px 14px;font:10px var(--mono);text-transform:uppercase;letter-spacing:.1em;transition:background .2s,color .2s}
 .pill:hover{background:#090909;color:var(--white)}
 .wave{display:flex;align-items:center;justify-content:center;gap:5px;min-height:180px;position:relative;z-index:1}
-.wave i{width:4px;height:var(--h);background:#090909;display:block;border-radius:4px;animation:wave 1s ease-in-out infinite alternate;animation-delay:var(--d)}
+.wave i{width:4px;height:var(--h);background:#090909;display:block;border-radius:4px;transform-origin:center;animation:wave 1s ease-in-out infinite alternate;animation-delay:var(--d);animation-play-state:paused}
+.wave.in-view i{animation-play-state:running}
 .contact{padding-bottom:150px}
 .contact-box{border:1px solid var(--line);padding:clamp(30px,6vw,80px);position:relative;overflow:hidden;background:linear-gradient(125deg,#121212,#0b0b0b)}
 .contact-box:after{content:"";position:absolute;width:400px;height:400px;border:1px solid rgba(255,59,48,.25);border-radius:50%;right:-150px;top:-210px;box-shadow:0 0 0 35px rgba(255,212,59,.025),0 0 0 70px rgba(255,59,48,.025)}
@@ -123,7 +128,7 @@ footer strong{color:var(--white);font-weight:500}
 @keyframes core{50%{transform:scale(.78);opacity:.7}}
 @keyframes marquee{to{transform:translateX(-50%)}}
 @keyframes scrollline{50%{transform:scaleY(.5);transform-origin:top}}
-@keyframes wave{to{height:calc(var(--h)*.25)}}
+@keyframes wave{to{transform:scaleY(.25)}}
 @keyframes rise{from{transform:translateY(110%);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes load{to{transform:translateX(0)}}
 @media(max-width:800px){
@@ -134,6 +139,7 @@ footer strong{color:var(--white);font-weight:500}
  footer{padding:25px 6vw;flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.hero-vfx{display:none}}
 
 /* CMS-powered content */
 .blog-section{background:#0d0d0d}
@@ -174,40 +180,37 @@ footer strong{color:var(--white);font-weight:500}
 </nav>
 <main id="top">
 <section class="hero">
- <div class="hero-grid"></div><div class="hero-orb"><div class="orb-core"></div><div class="orb-label">SIGNAL_001 / SP</div></div>
- <div class="eyebrow">A PERSONAL INTERNET PLACE <span>— HI :))</span></div>
- <h1><span class="solid">HELLO,</span><span class="outline">I'M SPENDOG.</span></h1>
+ <div class="hero-grid"></div><canvas class="hero-vfx" aria-hidden="true"></canvas><div class="hero-orb"><div class="orb-core"></div><div class="orb-label">SIGNAL_001 / SP</div></div>
+ <div class="eyebrow">A PERSONAL INTERNET PLACE <span> hello </span></div>
+ <h1><span class="solid">HELLO, WORLD!</span><span class="outline">I'M SPENDOG</span></h1>
  <div class="hero-bottom">
-  <p class="hero-copy">i am spendog oooo — some guyu making things with <strong>technology, sound, and [[I NEED MORE RAM I NEED MORE RAM I NEED MORE RAM I NE]].</strong></p>
-  <div class="hero-meta">CHATGPT DIE<br><br>BASED ON [[earth]]</div>
+  <p class="hero-copy">i am spendog, some guy making things with <strong>my mind and free time</strong></p>
+  <div class="hero-meta">awesome crap.<br><br></div>
  </div>
- <div class="scroll-cue">SCROLL TO EXPLORE</div>
+ <div class="scroll-cue">SCROLL for MORE</div>
 </section>
-<div class="marquee"><div class="marquee-track"><span>MADE OF <b>✳</b></span><span>EVERYWHERE ON THE INTERNET <b>✳</b></span><span>ASDF <b>✳</b></span><span>I <b>✳</b></span><span>MF CURIOSITY <b>✳</b></span><span>GHJKL <b>✳</b></span><span>IDEAS AND SUCH <b>✳</b></span><span>QWERTY <b>✳</b></span></div></div>
+<div class="marquee"><div class="marquee-track"><span>MADE OF <b>✳</b></span><span>EVERYWHERE ON THE INTERNET <b>✳</b></span><span>ASDF <b>✳</b></span><span>I NEED MORE IDEAS OF WHAT TO PUT HERE<b>✳</b></span><span>MF CURIOSITY <b>✳</b></span><span>GHJKL <b>✳</b></span><span>IDEAS AND SUCH <b>✳</b></span><span>QWERTY <b>✳</b></span></div></div>
 <section class="section" id="about">
- <div class="section-head reveal"><div><div class="kicker">01 / a CONTEXT</div><h2>just<br>one thing</h2></div><div class="section-index">[ ABOUT_ME ]</div></div>
+ <div class="section-head reveal"><div><div class="kicker">01 / WHO AM I</div><h2><br>one thing</h2></div><div class="section-index">[ ABOUT_ME ]</div></div>
  <div class="about-layout">
   <div class="about-big reveal">i like figuring out how things work, then finding out what happens when you make them do something, <em> like, else. suuuuuper cool</em>.</em></div>
   <div class="about-side reveal">part technology enthusiast, part musician, part creative tinkerer. i spend my time exploring computers, making music, building projects and turning passing ideas into stupid, discarded ideas.<br><br>yhis site is a home for the finished things, the unfinished things, and the mysterios third optioj<div class="stamp"><span>PERSONALLY<br>MADE<br>WITH :)<br>✳ SP / 001</span></div></div>
  </div>
 </section>
 <section class="section projects" id="work">
- <div class="section-head reveal"><div><div class="kicker">02 / CURRENT TRANSMISSIONS</div><h2>Things in<br>the works.</h2></div><div class="section-index">[ SELECTED_PROJECTS ]</div></div>
+ <div class="section-head reveal"><div><div class="kicker">02 / CURRENT CRAP</div><h2>things in<br>the works</h2></div><div class="section-index">[ SELECTED_PROJECTS ]</div></div>
  <div class="project-grid" id="project-grid">
-  <article class="project reveal"><div class="project-top"><span>PROJECT_001</span><span>SERVER / STORY</span></div><div><div class="project-symbol">✳</div><h3>NOVA</h3><p>A creator-focused, story-driven Minecraft SMP. A group of people, a shared world, and a story that grows around what they do.</p></div><div class="project-foot"><span class="tag">UPCOMING</span><span class="arrow">↗</span></div></article>
-  <article class="project reveal"><div class="project-top"><span>PROJECT_002</span><span>AUDIO / COMPOSITION</span></div><div><div class="project-symbol">♫</div><h3>Game audio</h3><p>Music, sound design and experiments inspired by games, memorable worlds and the feeling a good soundtrack can leave behind.</p></div><div class="project-foot"><span class="tag">ONGOING EXPERIMENTS</span><span class="arrow">↗</span></div></article>
-  <article class="project reveal"><div class="project-top"><span>PROJECT_003</span><span>COMPUTING / MAKING</span></div><div><div class="project-symbol">⌘</div><h3>Tech things</h3><p>PC hardware, software, operating systems and assorted digital rabbit holes. If it can be tinkered with, it's probably interesting.</p></div><div class="project-foot"><span class="tag">ALWAYS IN PROGRESS</span><span class="arrow">↗</span></div></article>
-  <article class="project reveal"><div class="project-top"><span>PROJECT_004</span><span>WEB / EXPERIMENTS</span></div><div><div class="project-symbol">⌁</div><h3>Internet oddities</h3><p>Small web experiments, strange ideas, interactive bits and things made mostly because they seemed fun to make.</p></div><div class="project-foot"><span class="tag">OPEN ENDED</span><span class="arrow">↗</span></div></article>
+  <article class="project reveal"><div class="project-top"><span>PROJECT_PLACEHOLDER</span><span>PLACEHOLDER</span></div><div><div class="project-symbol">✳</div><h3>PLACEHOLDER</h3><p>PLACEHOLDER</p></div><div class="project-foot"><span class="tag">UPCOMING</span><span class="arrow">↗</span></div></article>
  </div>
 </section>
 
 <section class="section blog-section" id="journal">
- <div class="section-head reveal"><div><div class="kicker">03 / NOTES FROM THE PROCESS</div><h2>Occasional<br> transmissions.</h2></div><div class="section-index">[ JOURNAL ]</div></div>
+ <div class="section-head reveal"><div><div class="kicker">03 / NOTES</div><h2>Occasional<br> transmissions.</h2></div><div class="section-index">[ JOURNAL ]</div></div>
  <div class="blog-grid" id="blog-grid"><div class="empty-content">JOURNAL</div></div>
 </section>
 
 <section class="section" id="interests">
- <div class="section-head reveal"><div><div class="kicker">03 / THE TOOLBOX</div><h2>Many tabs<br>open.</h2></div><div class="section-index">[ INTERESTS_AND_OBSESSIONS ]</div></div>
+ <div class="section-head reveal"><div><div class="kicker">03 / THE TOOLBOX</div><h2>many things<br>doing</h2></div><div class="section-index">[ INTERESTS_AND_OBSESSIONS ]</div></div>
  <div class="skills-grid reveal">
   <div class="skill"><span class="skill-num">01 — COMPUTING</span><h3>'puter hardware</h3><p>'puters / i'mnotusinglinux / tinkering</p></div>
   <div class="skill"><span class="skill-num">02 — CODE</span><h3>Learning & building</h3><p>building 'puters / experiments</p></div>
@@ -215,14 +218,14 @@ footer strong{color:var(--white);font-weight:500}
   <div class="skill"><span class="skill-num">04 — GAMES</span><h3>World building</h3><p>undertake games / emotionslop / stories</p></div>
   <div class="skill"><span class="skill-num">05 — DESIGN</span><h3>Digital spaces</h3><p>Web / visual identity / this</p></div>
   <div class="skill"><span class="skill-num">06 — CREATIVE</span><h3>Making stuff</h3><p>music / ts / mysterious third option</p></div>
-  <div class="skill"><span class="skill-num">07 — CURIOSITY</span><h3>Going down rabbit holes</h3><p>am i gay quiz / (no)</p></div>
-  <div class="skill"><span class="skill-num">08 — EVERYTHING ELSE</span><h3>why not?</h3><p>i dont do that??? wtf</p></div>
+  <div class="skill"><span class="skill-num">07 — CURIOSITY</span><h3>Going down rabbit holes</h3><p> asdf / (hjkl)</p></div>
+  <div class="skill"><span class="skill-num">08 — EVERYTHING ELSE</span><h3>why not?</h3><p>i feel like it </p></div>
  </div>
 </section>
 <section class="section" id="music">
  <div class="section-head reveal"><div><div class="kicker">04 / my_music</div><h2>Sound is<br>suuuper cool.</h2></div><div class="section-index">[ AUDIO_DEPARTMENT ]</div></div>
  <div class="music-panel reveal">
-  <div><h3>i suck at it though....</h3><p>i make music for games and for the fun of making it :)) soundfonts from 2009 made by some hobo, broken synths, SHREDDAGE 3 HYDRA ALL THE WAY, funky ah textures and the occasional deep dive into a phased square wave for somr reason</p><div class="music-links"><a class="pill" href="mailto:hello@spendog.co.uk?subject=Music%20enquiry">MUSIC ENQUIRIES ↗</a><a class="pill" href="#contact">GET IN TOUCH ↗</a></div></div>
+  <div><h3>i suck at it though....</h3><p>i make music for imaginary worlds and because making it scratches my brain just right :)) soundfonts from 2009 made by some hobo, broken synths, SHREDDAGE 3 HYDRA ALL THE WAY, funky ah textures and the occasional deep dive into a phased square wave for somr reason</p><div class="music-links"><a class="pill" href="mailto:hello@spendog.co.uk?subject=Music%20enquiry">MUSIC ENQUIRIES ↗</a><a class="pill" href="#contact">GET IN TOUCH ↗</a></div></div>
   <div class="wave" aria-label="Animated audio waveform"></div>
  </div>
 </section>
@@ -257,24 +260,112 @@ $('#skip').addEventListener('click',endIntro);
 const menu=$('#menu'), links=$('#navlinks');
 menu.addEventListener('click',()=>{links.classList.toggle('open');menu.textContent=links.classList.contains('open')?'CLOSE −':'MENU +'});
 links.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{links.classList.remove('open');menu.textContent='MENU +'}));
+let scrollFrame=0;
 window.addEventListener('scroll',()=>{
+ if(scrollFrame)return;
+ scrollFrame=requestAnimationFrame(()=>{
+  scrollFrame=0;
  const max=document.documentElement.scrollHeight-innerHeight;
  $('#progress').style.width=(scrollY/Math.max(max,1)*100)+'%';
  $('#nav').classList.toggle('scrolled',scrollY>30);
-});
+ });
+},{passive:true});
 const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}}),{threshold:.12});
 $$('.reveal').forEach(el=>observer.observe(el));
 const cursor=$('#cursor'),ring=$('#ring');
 let px=innerWidth/2,py=innerHeight/2,rx=px,ry=py;
-window.addEventListener('mousemove',e=>{px=e.clientX;py=e.clientY;document.documentElement.style.setProperty('--mx',px+'px');document.documentElement.style.setProperty('--my',py+'px');cursor.style.left=px+'px';cursor.style.top=py+'px'});
-function follow(){rx+=(px-rx)*.16;ry+=(py-ry)*.16;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(follow)}follow();
+let cursorFrame=0;
+function followCursor(){
+ rx+=(px-rx)*.18;ry+=(py-ry)*.18;
+ document.documentElement.style.setProperty('--ring-x',rx+'px');
+ document.documentElement.style.setProperty('--ring-y',ry+'px');
+ if(Math.abs(px-rx)+Math.abs(py-ry)>.2)cursorFrame=requestAnimationFrame(followCursor);
+ else cursorFrame=0;
+}
+window.addEventListener('pointermove',e=>{
+ px=e.clientX;py=e.clientY;
+ const root=document.documentElement;
+ root.style.setProperty('--mx',px+'px');root.style.setProperty('--my',py+'px');
+ root.style.setProperty('--cursor-x',px+'px');root.style.setProperty('--cursor-y',py+'px');
+ if(!cursorFrame)cursorFrame=requestAnimationFrame(followCursor);
+},{passive:true});
 $$('a,button,.secret,.project,.skill').forEach(el=>{el.addEventListener('mouseenter',()=>document.body.classList.add('hovering'));el.addEventListener('mouseleave',()=>document.body.classList.remove('hovering'))});
+$('#project-grid').addEventListener('pointermove',e=>{
+ const card=e.target.closest('.project');
+ if(!card)return;
+ const bounds=card.getBoundingClientRect();
+ card.style.setProperty('--card-x',(e.clientX-bounds.left)+'px');
+ card.style.setProperty('--card-y',(e.clientY-bounds.top)+'px');
+},{passive:true});
 $('#year').textContent=new Date().getFullYear();
 const wave=$('.wave');for(let i=0;i<42;i++){const bar=document.createElement('i');bar.style.setProperty('--h',(18+Math.random()*105)+'px');bar.style.setProperty('--d',(Math.random()*.8)+'s');wave.appendChild(bar)}
+const vfxCanvas=$('.hero-vfx'),vfxContext=vfxCanvas.getContext('2d'),hero=$('.hero');
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+let particles=[],vfxFrame=0,heroVisible=false;
+function resizeVfx(){
+ const bounds=hero.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,1.5);
+ vfxCanvas.width=Math.round(bounds.width*ratio);vfxCanvas.height=Math.round(bounds.height*ratio);
+ vfxContext.setTransform(ratio,0,0,ratio,0,0);
+ const count=innerWidth<600?14:26;
+ particles=Array.from({length:count},()=>({x:Math.random()*bounds.width,y:Math.random()*bounds.height,
+  vx:(Math.random()-.5)*.24,vy:(Math.random()-.5)*.24,r:1+Math.random()*1.5}));
+}
+function drawVfx(){
+ vfxFrame=0;
+ if(!heroVisible||document.hidden||motionPreference.matches)return;
+ const width=vfxCanvas.clientWidth,height=vfxCanvas.clientHeight;
+ vfxContext.clearRect(0,0,width,height);
+ particles.forEach((p,i)=>{
+  p.x+=p.vx;p.y+=p.vy;
+  if(p.x<0||p.x>width)p.vx*=-1;
+  if(p.y<0||p.y>height)p.vy*=-1;
+  vfxContext.beginPath();vfxContext.arc(p.x,p.y,p.r,0,Math.PI*2);
+  vfxContext.fillStyle='rgba(255,212,59,.8)';vfxContext.fill();
+  for(let j=i+1;j<particles.length;j++){
+   const q=particles[j],dx=p.x-q.x,dy=p.y-q.y,distance=Math.hypot(dx,dy);
+   if(distance<115){
+    vfxContext.beginPath();vfxContext.moveTo(p.x,p.y);vfxContext.lineTo(q.x,q.y);
+    vfxContext.strokeStyle='rgba(255,59,48,'+(1-distance/115)*.22+')';vfxContext.lineWidth=.7;vfxContext.stroke();
+   }
+  }
+ });
+ vfxFrame=requestAnimationFrame(drawVfx);
+}
+function syncVfx(){
+ if(heroVisible&&!document.hidden&&!motionPreference.matches&&!vfxFrame)vfxFrame=requestAnimationFrame(drawVfx);
+ else if((document.hidden||motionPreference.matches||!heroVisible)&&vfxFrame){cancelAnimationFrame(vfxFrame);vfxFrame=0}
+}
+resizeVfx();
+new IntersectionObserver(entries=>{heroVisible=entries[0].isIntersecting;syncVfx()}).observe(hero);
+const animationObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{
+ if(entry.target.matches('.wave'))entry.target.classList.toggle('in-view',entry.isIntersecting);
+ else entry.target.style.animationPlayState=entry.isIntersecting?'running':'paused';
+}),{rootMargin:'80px'});
+$$('.hero-orb,.marquee-track,.wave').forEach(el=>animationObserver.observe(el));
+window.addEventListener('resize',resizeVfx,{passive:true});
+document.addEventListener('visibilitychange',syncVfx);
+motionPreference.addEventListener('change',syncVfx);
+syncVfx();
 const toast=$('#toast');
 $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('hello@spendog.co.uk');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800)}catch(e){location.href='mailto:hello@spendog.co.uk'}});
-let secretClicks=0;
-$('#secret').addEventListener('click',()=>{secretClicks++;if(secretClicks===1){$('#secret').textContent='[ AGAIN? ]'}if(secretClicks>=5){document.body.style.setProperty('--red','#ffd43b');document.body.style.setProperty('--yellow','#ff3b30');$('#secret').textContent='[ YOU FOUND THE COLOUR SWITCH ]';secretClicks=0;setTimeout(()=>{$('#secret').textContent="[ DON'T CLICK ]";document.body.style.setProperty('--red','#ff3b30');document.body.style.setProperty('--yellow','#ffd43b')},3500)}});
+let secretClicks=0,secretUnlocked=false;
+$('#secret').addEventListener('click',()=>{
+ if(secretUnlocked){location.href='/educate/';return}
+ secretClicks++;
+ if(secretClicks===1)$('#secret').textContent='[ AGAIN? ]';
+ if(secretClicks>=5){
+  secretUnlocked=true;
+  document.body.style.setProperty('--red','#ffd43b');
+  document.body.style.setProperty('--yellow','#ff3b30');
+  $('#secret').textContent='[ OPEN /EDUCATE ]';
+  secretClicks=0;
+  setTimeout(()=>{
+   document.body.style.setProperty('--red','#ff3b30');
+   document.body.style.setProperty('--yellow','#ffd43b');
+   $('#secret').textContent='[ OPEN /EDUCATE ]';
+  },3500);
+ }
+});
 </script>
 </body>
 </html>
