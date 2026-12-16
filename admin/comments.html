@@ -14,12 +14,12 @@
 </head>
 <body><main>
 <header class="row"><div><div class="brand">spendog<span>.</span></div><div class="eyebrow">CONTROL ROOM / COMMENT MODERATION</div></div><a href="./">CMS ↗</a></header>
-<section id="login" class="panel"><div class="eyebrow">ADMIN SIGN IN</div><h1>Comment moderation.</h1><p class="muted">Sign in with the admin account configured in Supabase to post standalone comments, reply to existing comments, manage banned words, and moderate journal/project comments.</p><div id="login-notice" class="notice error hidden" role="status"></div><form id="login-form"><div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn primary" type="submit">SIGN IN ↗</button></form></section>
+<section id="login" class="panel"><div class="eyebrow">ADMIN SIGN IN</div><h1>Comment moderation.</h1><p class="muted">Sign in with the admin account configured in Supabase to manage moderation rules, review comments, and post admin messages.</p><div id="login-notice" class="notice error hidden" role="status"></div><form id="login-form"><div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn primary" type="submit">SIGN IN ↗</button></form></section>
 <section id="app" class="hidden">
 <div id="notice" class="notice hidden" role="status"></div>
-<section class="panel"><div class="row"><div><div class="eyebrow">01 / FILTER</div><h1>Banned words.</h1></div><button class="btn" id="signout" type="button">SIGN OUT</button></div><p class="muted">One word or phrase per line. Matching ignores capitalization and blocks a match anywhere in the comment name or text.</p><form id="words-form"><div class="field"><label for="words">Blocked words and phrases</label><textarea id="words" maxlength="10000" placeholder="word one&#10;phrase two"></textarea></div><button class="btn primary" type="submit">SAVE FILTER LIST</button></form></section>
+<section class="panel"><div class="row"><div><div class="eyebrow">01 / RULES</div><h1>Moderation rules.</h1></div><button class="btn" id="signout" type="button">SIGN OUT</button></div><p class="muted">The AI checks the comment and reply context against your guidelines. Clear violations are hidden automatically; ambiguous comments are held for review. Banned-word matching also catches common punctuation, number, and lookalike substitutions.</p><form id="moderation-form"><label class="field"><span>AI comment screening</span><span class="small"><input id="ai-enabled" type="checkbox" style="width:auto;margin-right:8px">Automatically screen new comments; comments wait for your review when this is off.</span></label><div class="field"><label for="guidelines">Moderation guidelines</label><textarea id="guidelines" maxlength="4000" minlength="1" required placeholder="Describe what should be approved, rejected, or sent for review."></textarea></div><button class="btn primary" type="submit">SAVE GUIDELINES</button></form><form id="words-form"><div class="field"><label for="words">Blocked words and phrases — one per line</label><textarea id="words" maxlength="10000" placeholder="word one&#10;phrase two"></textarea></div><button class="btn primary" type="submit">SAVE BANNED WORDS</button></form></section>
 <section class="panel"><div class="eyebrow">02 / ADMIN MESSAGE</div><h2>Leave a note.</h2><p class="muted">Post a standalone message on a journal entry or project. It will be marked as a site admin comment and highlighted on the public page.</p><form id="admin-comment-form"><div class="field"><label for="admin-target">Journal entry or project</label><select id="admin-target" required><option value="">Loading…</option></select></div><div class="field"><label for="admin-content">Message</label><textarea id="admin-content" maxlength="2000" required placeholder="Write an admin comment…"></textarea></div><button class="btn primary" type="submit">POST ADMIN COMMENT ↗</button></form></section>
-<section class="panel"><div class="eyebrow">03 / QUEUE</div><h2>Recent comments</h2><p class="muted">Up to 500 comments from journal entries and projects. Reply as the site admin or delete comments. Deletion is enforced by Supabase Row Level Security.</p><div id="comments"><p class="muted">Loading comments…</p></div></section>
+<section class="panel"><div class="eyebrow">03 / QUEUE</div><h2>Recent comments</h2><p class="muted">Approve comments held for review, reject comments to keep them hidden, or delete comments permanently. Only approved comments appear on the public site.</p><div id="comments"><p class="muted">Loading comments…</p></div></section>
 </section><p class="small"><a href="../">← Website</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../assets/js/supabase-config.js"></script>
@@ -32,16 +32,29 @@
   function showLoginNotice(message) { const box=$('login-notice'); box.textContent=message; box.classList.remove('hidden'); }
   function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); loadSettings(); loadTargets(); loadComments(); }
   async function loadSettings() {
-    const {data,error}=await db.from('comment_moderation_settings').select('banned_words').eq('id',true).maybeSingle();
-    if(error){showNotice('Could not load filter settings. Run supabase/comment-moderation-setup.sql and verify the configured admin UUID.','error');return;}
+    const {data,error}=await db.from('comment_moderation_settings').select('banned_words,ai_moderation_enabled,moderation_guidelines').eq('id',true).maybeSingle();
+    if(error){showNotice('Could not load moderation settings. Run the comment moderation SQL setup and verify the configured admin UUID.','error');return;}
     $('words').value=(data?.banned_words||[]).join('\n');
+    $('ai-enabled').checked=data?.ai_moderation_enabled!==false;
+    $('guidelines').value=data?.moderation_guidelines||'';
   }
+  $('moderation-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const {error}=await db.from('comment_moderation_settings').upsert({
+      id:true,
+      ai_moderation_enabled:$('ai-enabled').checked,
+      moderation_guidelines:$('guidelines').value.trim(),
+      updated_at:new Date().toISOString()
+    },{onConflict:'id'});
+    if(error){showNotice('Could not save moderation guidelines. Check the admin UUID and AI moderation SQL setup.','error');return;}
+    showNotice('Moderation guidelines saved.','success');
+  });
   $('words-form').addEventListener('submit',async event=>{
     event.preventDefault();
     const banned_words=[...new Set($('words').value.split(/[\n,]/).map(word=>word.trim()).filter(Boolean))];
     const {error}=await db.from('comment_moderation_settings').upsert({id:true,banned_words,updated_at:new Date().toISOString()},{onConflict:'id'});
     if(error){showNotice('Could not save filter list. Check the admin UUID and SQL setup.','error');return;}
-    showNotice('Banned-word list saved. New matching comments will be rejected.','success');
+    showNotice('Banned-word list saved. New matching comments will be rejected, including common obfuscations.','success');
   });
   async function loadTargets() {
     const select=$('admin-target');
@@ -67,7 +80,7 @@
   });
   async function loadComments() {
     const root=$('comments');root.replaceChildren();
-    const {data,error}=await db.from('comments').select('id,parent_id,target_type,target_id,name,content,is_admin,created_at').order('created_at',{ascending:false}).limit(500);
+    const {data,error}=await db.from('comments').select('id,parent_id,target_type,target_id,name,content,is_admin,moderation_status,moderation_reason,created_at').order('created_at',{ascending:false}).limit(500);
     if(error){const p=document.createElement('p');p.className='muted';p.textContent='Could not load comments. Run supabase-comments-setup.sql and check Supabase access.';root.append(p);return;}
     if(!data?.length){const p=document.createElement('p');p.className='muted';p.textContent='No comments yet.';root.append(p);return;}
     const roots=data.filter(comment=>!comment.parent_id);
@@ -84,8 +97,10 @@
       const author=document.createElement('strong');author.textContent=comment.name;
       if(comment.is_admin){const badge=document.createElement('span');badge.className='badge';badge.textContent='SITE ADMIN';author.append(badge);}
       const date=document.createElement('time');date.textContent=new Date(comment.created_at).toLocaleString();meta.append(author,date);
+      const state=document.createElement('span');state.className='badge';state.textContent=(comment.moderation_status||'approved').toUpperCase();meta.append(state);
       const target=document.createElement('div');target.className='small';target.textContent=(comment.target_type==='post'?'JOURNAL':'PROJECT')+' · '+comment.target_id;
       const body=document.createElement('p');body.className='message';body.textContent=comment.content;
+      const reason=document.createElement('p');reason.className='small';reason.textContent=comment.moderation_reason||'';
       const actions=document.createElement('div');actions.className='actions';
       let replyForm=null;
       if(!isReply){
@@ -101,6 +116,17 @@
       } else {
         card.append(meta,target,body);
       }
+      if(comment.moderation_reason)card.append(reason);
+      if(comment.moderation_status!=='approved'){
+        const approve=document.createElement('button');approve.type='button';approve.className='btn primary';approve.textContent='APPROVE';
+        approve.addEventListener('click',()=>updateModeration(comment.id,'approved'));
+        actions.append(approve);
+      }
+      if(comment.moderation_status!=='rejected'){
+        const reject=document.createElement('button');reject.type='button';reject.className='btn';reject.textContent='REJECT';
+        reject.addEventListener('click',()=>updateModeration(comment.id,'rejected'));
+        actions.append(reject);
+      }
       const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='DELETE COMMENT';
       remove.addEventListener('click',async()=>{if(!confirm('Delete this comment permanently?'))return;remove.disabled=true;const {error:deleteError}=await db.from('comments').delete().eq('id',comment.id);if(deleteError){remove.disabled=false;showNotice('Delete denied. Only the configured admin account can delete comments.','error');return;}showNotice('Comment deleted.','success');loadComments();});
       if(isReply)remove.textContent='DELETE REPLY';
@@ -108,6 +134,15 @@
       card.append(actions);
       if(!isReply)card.append(replyForm);
       return card;
+  }
+  async function updateModeration(id,status){
+    const {error}=await db.from('comments').update({
+      moderation_status:status,
+      moderation_reason:status==='approved'?'Approved by admin.':'Rejected by admin.'
+    }).eq('id',id);
+    if(error){showNotice('Could not update moderation status. Check the AI moderation SQL setup and admin UUID.','error');return;}
+    showNotice(status==='approved'?'Comment approved and visible on the site.':'Comment rejected and hidden from the site.','success');
+    loadComments();
   }
   async function start(){if(!configured()){showLoginNotice('Supabase is not configured.');return;}db=window.supabase.createClient(window.SPENDOG_SUPABASE_URL,window.SPENDOG_SUPABASE_KEY);const {data:{session}}=await db.auth.getSession();if(session)showApp();}
   $('login-form').addEventListener('submit',async event=>{event.preventDefault();if(!db)return;const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){showLoginNotice(error.message);return;}showApp();});
