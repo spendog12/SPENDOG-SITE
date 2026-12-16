@@ -202,7 +202,7 @@
     }
   }
 
-  async function renderComments() {
+  async function renderComments(submissionNotice = "") {
     const target = activeTarget;
     if (!target) return;
     let panel = document.getElementById("guest-comments");
@@ -235,6 +235,11 @@
     }
 
     const form = makeCommentForm(null, target);
+    if (submissionNotice) {
+      const notice = node("p", "comment-status", submissionNotice);
+      notice.setAttribute("role", "status");
+      panel.append(notice);
+    }
     panel.append(node("p", "comment-status", "Comments may be screened by an AI moderation service before appearing."));
     panel.append(form);
   }
@@ -280,13 +285,13 @@
         return;
       }
       form.reset();
-      status.textContent = result.message || (result.status === "approved"
+      const submissionNotice = result.message || (result.status === "approved"
         ? (parentId ? "Reply posted." : "Comment posted.")
         : result.status === "rejected"
           ? "Your comment did not meet this site's moderation guidelines."
           : "Your comment was sent for admin review.");
       submit.disabled = false;
-      await renderComments();
+      await renderComments(submissionNotice);
     });
     return form;
   }
