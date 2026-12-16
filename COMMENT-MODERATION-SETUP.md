@@ -1,14 +1,30 @@
 # Comment moderation setup
 
-Comment moderation applies to journal and project comments in the `public.comments` table. It also enables one-level replies and highlighted admin comments, both standalone and as replies.
+Comment moderation applies to journal and project comments in `public.comments`. It includes an admin-managed banned-word list, AI screening for context and innuendo, one-level replies, and an admin review queue.
 
-## Install
+## Install or upgrade
 
 1. In Supabase Authentication → Users, copy the UUID of your admin user.
-2. For an existing comments/moderation installation, rerun `supabase/comment-replies-setup.sql` in the SQL Editor. It enables standalone admin comments as well as replies, without replacing your existing moderation settings.
-3. For a new installation, run `supabase-comments-setup.sql`, then run `supabase/comment-moderation-setup.sql` after replacing every occurrence of `YOUR-ADMIN-USER-UUID` with the admin UUID.
-4. Sign in at `/admin/comments.html` with that same admin account. Use **Leave a note** to add a standalone admin comment, or choose **REPLY** on an existing comment. Admin comments and replies are highlighted on the public site.
-5. Add one banned word or phrase per line (commas also work) and save. Matching is case-insensitive and checks both the name and comment text. New matching comments are rejected by a database trigger; changing the browser cannot bypass the filter.
-6. Delete comments from the queue. Row Level Security permits deletion only for the configured admin UUID; deleting a parent also deletes its replies.
+2. For a new installation, run `supabase-comments-setup.sql`, then run `supabase/comment-moderation-setup.sql` after replacing every occurrence of `YOUR-ADMIN-USER-UUID` with the admin UUID.
+3. For an existing installation, if the comment moderation settings table and its admin policies are not already installed, run `supabase/comment-moderation-setup.sql` first after replacing `YOUR-ADMIN-USER-UUID` with the admin UUID. Then run `supabase/ai-comment-moderation-setup.sql`, replacing `YOUR-ADMIN-USER-UUID` there as well. This migration preserves existing comments as approved, moves public visibility to approved comments only, and disables direct guest inserts.
+4. Deploy the Edge Function from the repository root and set your OpenAI API key as a Supabase secret:
 
-The filter list is editable only by the configured admin. The site does not use a service-role key in the browser. Existing comments are not automatically removed if added words later match them; use the moderation queue to delete them.
+   ```sh
+   supabase functions deploy moderate-comment --no-verify-jwt
+   supabase secrets set OPENAI_API_KEY=your-openai-api-key
+   ```
+
+   The Supabase Edge Function runtime supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Never put the service-role key or OpenAI key in browser code.
+5. Sign in at `/admin/comments.html` with the configured admin account. Edit the moderation guidelines and banned words there. The default guidelines reject sexual innuendo, hate or slurs, targeted harassment, threats, spam, and banned-word evasion; ambiguous comments are held for review.
+
+## How it works
+
+- New guest comments and replies go through the `moderate-comment` Edge Function. It checks the current admin rules, normalizes common punctuation, number, and lookalike substitutions in banned-word matches, and asks the AI to classify meaning in context (including the parent comment for replies).
+- The function limits each IP to 12 submissions per hour and stores only a keyed hash for that rate limit.
+- Comment text, the display name, and (for replies) the parent comment are sent to OpenAI for screening. Update the site's privacy notice to disclose this before enabling AI moderation.
+- Clear violations are saved as rejected and stay hidden. Safe comments are approved and shown. Ambiguous comments, or comments received while AI moderation is disabled or unavailable, are saved as pending and stay hidden until approved in the admin queue.
+- Direct guest inserts into the comments table are disabled by the migration, so the public UI cannot bypass moderation. Admin comments and replies remain available to the signed-in admin.
+- In the admin queue, approve a held comment to publish it, reject it to keep it hidden, or delete it permanently. Row Level Security restricts these actions to the configured admin.
+- The AI key is required for autonomous screening. If it is missing or the model is unavailable, new comments are held for review rather than published unchecked.
+
+The AI makes probabilistic judgments and may need rule tuning. Review the queue and adjust the guidelines to match your community's standards.

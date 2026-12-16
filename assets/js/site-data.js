@@ -235,6 +235,7 @@
     }
 
     const form = makeCommentForm(null, target);
+    panel.append(node("p", "comment-status", "Comments may be screened by an AI moderation service before appearing."));
     panel.append(form);
   }
 
@@ -261,21 +262,29 @@
       event.preventDefault();
       if (trap.value) return;
       submit.disabled = true;
-      status.textContent = "Posting…";
-      const { error: insertError } = await client.from("comments").insert({
+      status.textContent = "Checking comment…";
+      const { data: result, error: moderationError } = await client.functions.invoke("moderate-comment", {
+        body: {
         target_type: target.type,
         target_id: target.id,
         parent_id: parentId,
         name: name.value.trim(),
-        content: message.value.trim()
+        content: message.value.trim(),
+        website: trap.value
+        }
       });
-      if (insertError) {
-        status.textContent = "Could not post. Please try again.";
+      if (moderationError || !result) {
+        console.error("Could not moderate comment:", moderationError?.message || "No response");
+        status.textContent = "Could not check the comment. Please try again later.";
         submit.disabled = false;
         return;
       }
       form.reset();
-      status.textContent = parentId ? "Reply posted." : "Comment posted.";
+      status.textContent = result.message || (result.status === "approved"
+        ? (parentId ? "Reply posted." : "Comment posted.")
+        : result.status === "rejected"
+          ? "Your comment did not meet this site's moderation guidelines."
+          : "Your comment was sent for admin review.");
       submit.disabled = false;
       await renderComments();
     });
