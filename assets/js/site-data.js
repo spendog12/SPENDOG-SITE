@@ -219,6 +219,7 @@
 
     const { data, error } = await client.from("comments").select("id,parent_id,name,content,is_admin,created_at")
       .eq("target_type", target.type).eq("target_id", target.id)
+      .eq("moderation_status", "approved")
       .order("created_at", { ascending: true }).limit(100);
     if (!panel.isConnected || activeTarget !== target) return;
     list.replaceChildren();

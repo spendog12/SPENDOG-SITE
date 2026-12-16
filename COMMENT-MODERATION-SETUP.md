@@ -35,3 +35,18 @@ If the Edge Function log says `permission denied for table comment_moderation_se
 grant select on public.comment_moderation_settings to service_role;
 grant select, insert on public.comments to service_role;
 ```
+
+If unapproved comments appear on the public site, run the following in the Supabase SQL Editor. Replace the UUID with your admin user's UUID. This restrictive read policy protects against older permissive read policies that might still exist:
+
+```sql
+alter table public.comments enable row level security;
+drop policy if exists "Approved comments only" on public.comments;
+create policy "Approved comments only" on public.comments
+  as restrictive for select to anon, authenticated
+  using (
+    moderation_status = 'approved'
+    or auth.uid() = 'YOUR-ADMIN-USER-UUID'::uuid
+  );
+```
+
+The public website also explicitly requests approved comments only. Admins retain access to pending and rejected comments in the moderation queue.

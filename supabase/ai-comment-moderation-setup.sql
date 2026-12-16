@@ -129,6 +129,17 @@ create policy "Admin reads all comments" on public.comments
   for select to authenticated
   using (auth.uid() = '88225bbe-dcf0-49b7-8b73-eb1e40c105bb'::uuid);
 
+-- A restrictive policy ensures no older permissive SELECT policy can expose
+-- unapproved comments to visitors. Admins can still review the full queue.
+alter table public.comments enable row level security;
+drop policy if exists "Approved comments only" on public.comments;
+create policy "Approved comments only" on public.comments
+  as restrictive for select to anon, authenticated
+  using (
+    moderation_status = 'approved'
+    or auth.uid() = '88225bbe-dcf0-49b7-8b73-eb1e40c105bb'::uuid
+  );
+
 drop policy if exists "Admin moderates comments" on public.comments;
 create policy "Admin moderates comments" on public.comments
   for update to authenticated
