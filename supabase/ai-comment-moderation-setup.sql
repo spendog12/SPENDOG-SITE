@@ -122,10 +122,10 @@ create policy "Public can read approved comments" on public.comments
 drop policy if exists "Admin reads all comments" on public.comments;
 create policy "Admin reads all comments" on public.comments
   for select to authenticated
-  using (auth.uid() = 'YOUR-ADMIN-USER-UUID'::uuid);
+  using (auth.uid() = '88225bbe-dcf0-49b7-8b73-eb1e40c105bb'::uuid);
 
 drop policy if exists "Admin moderates comments" on public.comments;
 create policy "Admin moderates comments" on public.comments
   for update to authenticated
-  using (auth.uid() = 'YOUR-ADMIN-USER-UUID'::uuid)
-  with check (auth.uid() = 'YOUR-ADMIN-USER-UUID'::uuid);
+  using (auth.uid() = '88225bbe-dcf0-49b7-8b73-eb1e40c105bb'::uuid)
+  with check (auth.uid() = '88225bbe-dcf0-49b7-8b73-eb1e40c105bb'::uuid);
