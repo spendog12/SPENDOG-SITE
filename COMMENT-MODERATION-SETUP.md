@@ -28,3 +28,10 @@ Comment moderation applies to journal and project comments in `public.comments`.
 - The AI key is required for autonomous screening. If it is missing or the model is unavailable, new comments are held for review rather than published unchecked.
 
 The AI makes probabilistic judgments and may need rule tuning. Review the queue and adjust the guidelines to match your community's standards.
+
+If the Edge Function log says `permission denied for table comment_moderation_settings`, run these grants in the Supabase SQL Editor:
+
+```sql
+grant select on public.comment_moderation_settings to service_role;
+grant select, insert on public.comments to service_role;
+```

@@ -112,6 +112,11 @@ drop policy if exists "Guests can add comments" on public.comments;
 revoke insert, update on public.comments from anon;
 grant insert, update on public.comments to authenticated;
 
+-- The Edge Function uses the server-only service role, which needs SQL grants
+-- in addition to its RLS bypass to read settings and insert moderated comments.
+grant select on public.comment_moderation_settings to service_role;
+grant select, insert on public.comments to service_role;
+
 -- Only approved comments are visible publicly. The configured admin can see the full queue.
 drop policy if exists "Anyone can read comments" on public.comments;
 drop policy if exists "Public can read approved comments" on public.comments;
