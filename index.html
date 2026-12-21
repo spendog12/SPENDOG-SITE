@@ -163,9 +163,90 @@ footer strong{color:var(--white);font-weight:500}
 .article-content blockquote{border-left:2px solid var(--red);margin-left:0;padding-left:20px;color:var(--muted)}
 @media(max-width:800px){.blog-grid{grid-template-columns:1fr}.article-modal{padding:3vh 3vw}}
 
+/* Festive season theme */
+:root{
+ --bg:#09251d;
+ --panel:#10382a;
+ --panel2:#174936;
+ --white:#fffaf0;
+ --muted:#b7c5b9;
+ --red:#b93635;
+ --yellow:#d8b66a;
+ --line:rgba(255,250,240,.18);
+}
+body{
+ background:
+  radial-gradient(circle at 82% 18%,rgba(216,182,106,.12),transparent 24rem),
+  linear-gradient(145deg,#09251d 0%,#0c3023 58%,#071c16 100%);
+}
+.noise-glow{background:radial-gradient(500px circle at var(--mx) var(--my),rgba(216,182,106,.09),transparent 70%)}
+nav.scrolled{background:rgba(7,28,22,.92)}
+.logo span{color:var(--yellow)}
+.hero-grid{opacity:.09;mask-image:linear-gradient(to bottom,#000,transparent 88%)}
+.hero-orb{border-color:rgba(216,182,106,.28)}
+.hero-orb:before{border-color:rgba(185,54,53,.42)}
+.hero-orb:after{border-color:rgba(216,182,106,.38)}
+.orb-core{background:var(--red);box-shadow:0 0 80px rgba(185,54,53,.48),0 0 180px rgba(216,182,106,.14)}
+.eyebrow{color:var(--yellow)}
+.eyebrow:before{background:var(--yellow)}
+h1 .outline{-webkit-text-stroke-color:rgba(255,250,240,.72)}
+.marquee{background:var(--red);color:#fffaf0;border-color:rgba(255,250,240,.25)}
+.marquee-track b{color:var(--yellow)}
+.section.projects,.blog-section{background:rgba(4,20,15,.56)}
+.project,.blog-card,.skill{background:rgba(16,56,42,.72)}
+.project:hover,.blog-card:hover{border-color:rgba(216,182,106,.72)}
+.project:before{border-color:rgba(216,182,106,.22)}
+.project:nth-child(2):before{border-color:rgba(185,54,53,.38)}
+.project-symbol,.tag{color:var(--yellow)}
+.tag{border-color:rgba(216,182,106,.48)}
+.arrow{color:var(--yellow)}
+.skill:hover{background:rgba(185,54,53,.12)}
+.skill-num,.kicker{color:#e0c277}
+.music-panel{background:#a92f32;color:#fffaf0}
+.pill{border-color:rgba(255,250,240,.55)}
+.pill:hover{background:var(--yellow);color:#09251d}
+.wave i{background:var(--yellow)}
+.contact-box{background:linear-gradient(125deg,#10382a,#09251d)}
+.email-link{border-bottom-color:var(--yellow)}
+.progress{background:var(--yellow)}
+.toast{background:var(--yellow);color:#09251d}
+.copy-btn:hover{background:var(--yellow);color:#09251d}
+.holiday-garland{
+ position:fixed;z-index:70;top:0;left:0;right:0;height:22px;
+ pointer-events:none;border-bottom:3px solid #d8b66a;
+ background:linear-gradient(to bottom,#071c16 0 9px,#1a5039 9px 15px,#071c16 15px);
+ box-shadow:0 4px 14px rgba(0,0,0,.22);
+}
+.holiday-garland:before{
+ content:"";
+ position:absolute;left:-1%;top:7px;width:102%;height:16px;
+ border-top:7px solid #1f6145;border-radius:50%;
+ box-shadow:inset 0 2px rgba(255,255,255,.08);
+}
+.holiday-garland i{
+ position:absolute;top:10px;width:8px;height:11px;border-radius:50%;
+ background:var(--bulb);box-shadow:0 1px 7px var(--bulb);
+}
+.holiday-garland i:nth-child(1){left:8%;--bulb:#d8b66a}
+.holiday-garland i:nth-child(2){left:23%;--bulb:#cf4a40}
+.holiday-garland i:nth-child(3){left:38%;--bulb:#fff8dc}
+.holiday-garland i:nth-child(4){left:53%;--bulb:#d8b66a}
+.holiday-garland i:nth-child(5){left:68%;--bulb:#cf4a40}
+.holiday-garland i:nth-child(6){left:83%;--bulb:#fff8dc}
+.holiday-garland i:nth-child(7){left:96%;--bulb:#d8b66a}
+nav{top:22px;height:76px}
+.menu{top:22px}
+#snowfall{position:fixed;inset:22px 0 0;z-index:60;width:100%;height:calc(100% - 22px);pointer-events:none}
+@media(max-width:800px){nav{top:22px;height:66px}.navlinks{top:88px}}
+@media(prefers-reduced-motion:reduce){#snowfall{display:none}}
+
 </style>
 </head>
 <body>
+<canvas id="snowfall" aria-hidden="true"></canvas>
+<div class="holiday-garland" aria-hidden="true">
+ <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+</div>
 <div class="progress" id="progress"></div><div class="noise-glow"></div>
 <div class="cursor" id="cursor"></div><div class="cursor-ring" id="ring"></div>
 <div class="intro" id="intro" aria-label="Site introduction">
@@ -346,6 +427,51 @@ window.addEventListener('resize',resizeVfx,{passive:true});
 document.addEventListener('visibilitychange',syncVfx);
 motionPreference.addEventListener('change',syncVfx);
 syncVfx();
+const snow=$('#snowfall'),snowContext=snow.getContext('2d');
+let snowflakes=[],snowFrame=0;
+function resizeSnow(){
+ const ratio=Math.min(devicePixelRatio||1,2);
+ snow.width=Math.round(innerWidth*ratio);
+ snow.height=Math.round((innerHeight-22)*ratio);
+ snowContext.setTransform(ratio,0,0,ratio,0,0);
+ const count=Math.min(150,Math.floor(innerWidth/9));
+ snowflakes=Array.from({length:count},()=>({
+  x:Math.random()*innerWidth,
+  y:Math.random()*Math.max(innerHeight-22,1),
+  r:Math.random()*2.4+.7,
+  speed:Math.random()*1.15+.35,
+  drift:Math.random()*-.45+.22,
+  alpha:Math.random()*.5+.28
+ }));
+}
+function drawSnow(){
+ snowFrame=0;
+ if(document.hidden||motionPreference.matches)return;
+ snowContext.clearRect(0,0,innerWidth,innerHeight);
+ snowflakes.forEach(flake=>{
+  snowContext.beginPath();
+  snowContext.fillStyle=`rgba(255,250,240,${flake.alpha})`;
+  snowContext.arc(flake.x,flake.y,flake.r,0,Math.PI*2);
+  snowContext.fill();
+  flake.y+=flake.speed;
+  flake.x+=flake.drift+Math.sin(flake.y*.012)*.18;
+  if(flake.y>innerHeight+5){flake.y=-5;flake.x=Math.random()*innerWidth}
+  if(flake.x>innerWidth+5)flake.x=-5;
+  if(flake.x<-5)flake.x=innerWidth+5;
+ });
+ snowFrame=requestAnimationFrame(drawSnow);
+}
+resizeSnow();
+window.addEventListener('resize',resizeSnow,{passive:true});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&snowFrame){cancelAnimationFrame(snowFrame);snowFrame=0}
+ else if(!document.hidden&&!motionPreference.matches&&!snowFrame)snowFrame=requestAnimationFrame(drawSnow);
+});
+motionPreference.addEventListener('change',()=>{
+ if(motionPreference.matches&&snowFrame){cancelAnimationFrame(snowFrame);snowFrame=0}
+ else if(!motionPreference.matches&&!snowFrame)snowFrame=requestAnimationFrame(drawSnow);
+});
+if(!motionPreference.matches)snowFrame=requestAnimationFrame(drawSnow);
 const toast=$('#toast');
 $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('hello@spendog.co.uk');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800)}catch(e){location.href='mailto:hello@spendog.co.uk'}});
 let secretClicks=0,secretUnlocked=false;
